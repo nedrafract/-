@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My World · 虚拟世界手机</title>
+<style>
+:root{--pink:#e9b8ca;--purple:#a99acb;--ink:#0b0d14;--panel:rgba(39,42,54,.72);--line:rgba(255,255,255,.13);--muted:#a5a6b2}
+*{box-sizing:border-box}body{margin:0;background:#090b12;color:#f7f3f7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif}
+button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
+.phone{width:min(100%,430px);min-height:100dvh;margin:auto;position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(12,15,25,.78),rgba(18,15,27,.88)),url('https://images.unsplash.com/photo-1614728263952-84ea256f9679?q=80&w=1200') center/cover fixed}
+.phone:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 15% 35%,rgba(211,145,178,.22),transparent 42%),radial-gradient(ellipse at 85% 65%,rgba(128,104,177,.22),transparent 45%)}
+.status{height:48px;padding:13px 25px 0;display:flex;justify-content:space-between;font-size:13px;letter-spacing:.3px;position:relative}
+header{height:58px;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.brand{font-size:19px;font-weight:700;letter-spacing:.5px}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.iconbtn{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:14px;padding:9px 12px}
+main{position:relative;padding:18px 17px 100px;min-height:calc(100dvh - 165px)}
+.glass{background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 35px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(22px);border-radius:22px}
+.section-title{font-size:17px;font-weight:700;margin:6px 2px 13px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted);line-height:1.55}
+.hero{padding:18px;margin-bottom:18px;background:linear-gradient(130deg,rgba(226,175,197,.18),rgba(135,121,174,.14)),var(--panel)}
+.hero h1{font-size:27px;margin:8px 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:5px 10px;font-size:11px;color:#ead2df}
+.worldline{display:flex;gap:8px;align-items:center;font-size:12px;color:#d5c8d4}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:17px 10px;margin:12px 0 24px}
+.app{border:0;background:none;text-align:center;padding:0;min-width:0}.appicon{width:62px;height:62px;margin:auto auto 7px;border-radius:19px;display:grid;place-items:center;font-size:25px;font-weight:650;color:#fff;border:1px solid rgba(255,255,255,.23);box-shadow:inset 0 1px 10px rgba(255,255,255,.14),0 8px 18px #0005;background:linear-gradient(145deg,#55515f,#292a38)}
+.app:nth-child(4n+1) .appicon{background:linear-gradient(145deg,#bd91a8,#554657)}.app:nth-child(4n+2) .appicon{background:linear-gradient(145deg,#8776a9,#363449)}.app:nth-child(4n+3) .appicon{background:linear-gradient(145deg,#687d8c,#303743)}.app:nth-child(4n) .appicon{background:linear-gradient(145deg,#8e7776,#3b343b)}
+.appname{font-size:11px;color:#eee;white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}
+.card{padding:14px;margin-bottom:11px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#d6aabe,#74647f);font-weight:700;flex-shrink:0}
+.post{padding:14px;margin-bottom:12px}.post p{font-size:14px;line-height:1.65;color:#eee}.postmeta{font-size:11px;color:var(--muted)}.actions{display:flex;justify-content:space-around;color:#b7b3c0;font-size:12px;padding-top:7px}
+.nav{position:absolute;bottom:0;left:0;right:0;height:76px;padding:10px 15px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;background:rgba(12,14,22,.84);backdrop-filter:blur(25px);border-top:1px solid var(--line)}
+.nav button{background:none;border:0;color:#aaa;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px}.nav button.active{color:#f1c8d9}.nav b{font-size:21px;font-weight:500}
+.page{display:none}.page.active{display:block}
+input,textarea,select{width:100%;border:1px solid var(--line);background:rgba(10,12,20,.48);color:#fff;border-radius:13px;padding:12px;outline:none}textarea{resize:vertical;min-height:76px}
+.field{margin:12px 0}.field label{display:block;color:#c9c4cf;font-size:12px;margin:0 0 7px}
+.primary{border:0;background:linear-gradient(100deg,#f0c7d7,#b9a6d7);color:#211a25;border-radius:15px;padding:12px 16px;font-weight:700}.secondary{border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:13px;padding:10px 13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{border:1px solid var(--line);background:#ffffff0c;border-radius:20px;padding:7px 12px;font-size:12px}.tabs button.sel{background:#f1d4df;color:#30232c}
+.chatbox{height:48vh;overflow:auto;padding:12px;margin:12px 0}.bubble{max-width:86%;padding:11px 13px;border-radius:16px;margin:9px 0;font-size:14px;line-height:1.6;background:#ffffff14}.bubble.me{margin-left:auto;background:linear-gradient(120deg,#a98ca8,#776c92);color:white}
+.bottom-input{display:flex;gap:8px}.bottom-input input{flex:1}
+.toggle{accent-color:#d8a9c2;width:18px;height:18px}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+.notice{font-size:11px;color:#c7b9c7;line-height:1.55;padding:10px;background:#ffffff09;border-radius:12px}
+.wallpreview{height:105px;border-radius:16px;background:center/cover; border:1px solid var(--line)}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#272431;padding:10px 16px;border-radius:30px;border:1px solid var(--line);font-size:12px;display:none;z-index:9}
+ .product{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;margin:10px 0;background:#ffffff08}
+.product .pic{width:76px;height:76px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#d6c6b7,#726b72);font-size:27px;color:#342d32;flex-shrink:0}
+.price{font-weight:800;color:#f1c8d9}.money{font-size:27px;font-weight:750}.ledger{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+@media(min-width:600px){body{padding:20px 0}.phone{border-radius:34px;min-height:850px;border:1px solid #ffffff20}.nav{border-radius:0 0 34px 34px}}
+</style></head>
+<body><div class="phone" id="phone">
+<div class="status"><span>7:14 ◉ ▣</span><span>5G ▮▮▮ ▰</span></div>
+<header><div><div class="brand">☾ MY WORLD</div><div class="sub" id="worldLabel">尚未选择剧本</div></div><button class="iconbtn" onclick="showPage('settings')">⚙</button></header>
+<main>
+<section class="page active" id="home">
+<div class="hero glass" id="worldHero"><div class="worldline"><span class="pill">当前世界</span><span id="worldType">尚未建立</span></div><h1 id="homeHeadline">你的世界尚未开始。</h1><div class="small" id="homeSubline">先配置 AI API，再创建或导入剧本。启动剧本后，手机里的虚拟世界才会出现。</div><div class="row between" style="margin-top:15px"><span class="small" id="worldStatus">等待配置</span><button class="secondary" id="homeAction" onclick="showPage('settings')">前往设置 ↗</button></div></div>
+<div class="section-title">我的手机</div>
+<div class="apps">
+<button class="app" onclick="openApp('小红书')"><div class="appicon">书</div><div class="appname">小红书</div></button>
+<button class="app" onclick="openApp('微博')"><div class="appicon">微</div><div class="appname">微博</div></button>
+<button class="app" onclick="openApp('QQ')"><div class="appicon">QQ</div><div class="appname">QQ</div></button>
+<button class="app" onclick="openApp('微信')"><div class="appicon">微</div><div class="appname">微信</div></button>
+
+<button class="app" onclick="openApp('网易云音乐')"><div class="appicon">♫</div><div class="appname">网易云音乐</div></button>
+<button class="app" onclick="openApp('美团')"><div class="appicon">团</div><div class="appname">美团</div></button>
+<button class="app" onclick="openApp('百度')"><div class="appicon">度</div><div class="appname">百度</div></button>
+<button class="app" onclick="openApp('备忘录')"><div class="appicon">✎</div><div class="appname">备忘录</div></button>
+<button class="app" onclick="openApp('淘宝')"><div class="appicon">淘</div><div class="appname">淘宝</div></button>
+<button class="app" onclick="showPage('themeStore')"><div class="appicon">✿</div><div class="appname">主题商店</div></button>
+</div>
+<div class="section-title" id="feedTitle">世界动态</div>
+<div id="homeFeed"></div>
+</section>
+
+<section class="page" id="appPage">
+<div class="row between"><div><div class="section-title" id="appTitle">小红书</div><div class="small">当前剧本的虚拟社交空间</div></div><button class="secondary" onclick="showPage('home')">返回</button></div>
+<div id="appContent"></div>
+</section>
+
+<section class="page" id="scripts">
+<div class="section-title">剧本库 · Script Library</div>
+<div class="card glass">
+  <b>选择一个剧本</b>
+  <div class="small" style="margin-top:5px">先选择要进入的世界。未启动剧本时，主线和普通虚拟 App 都保持空白。</div>
+  <div id="scriptList" style="margin-top:12px">
+    <div class="notice">目前还没有创建剧本。你可以在下面输入设定，创建自己的世界。</div>
+  </div>
+</div>
+<div class="card glass">
+  <b>创建新剧本</b>
+  <div class="field"><label>剧本名称</label><input id="newScriptName" placeholder="例如：海东大学 / 雾都来信"></div>
+  <div class="field"><label>世界背景与设定</label><textarea id="newScriptWorld" placeholder="描述时代、地点、世界规则、故事氛围……"></textarea></div>
+  <div class="field"><label>主要人物与关系</label><textarea id="newScriptCast" placeholder="人物姓名、性格、身份、与你的关系……"></textarea></div>
+  <div class="field"><label>主线开场 / 初始场景</label><textarea id="newScriptOpening" placeholder="描述故事从哪里开始。也可以先留空，之后再编辑。"></textarea></div>
+  <div class="field"><label>完整剧本文本导入（支持长文本）</label><textarea id="newScriptFullText" style="min-height:220px" placeholder="可直接粘贴完整剧本、章节、人物对白和事件。启动后会作为当前世界的长期背景资料。"></textarea></div>
+  <div class="field"><label>叙事与模拟规则（选填）</label><textarea id="newScriptRules" placeholder="例如：第三人称叙事；NPC 有独立生活；时间自然推进；不要替玩家做决定……"></textarea></div>
+  <button class="primary" onclick="createScript()">创建剧本</button>
+  <div class="notice" style="margin-top:10px">创建剧本只是建立设定；点击“进入世界”后才会启动主线、NPC 和剧本内 App。AI 生成需要先在设置中配置并连接 API。</div>
+</div>
+</section>
+
+<section class="page" id="story">
+<div class="section-title">主线 · Main Story</div><div id="storyArea"></div>
+</section>
+
+<section class="page" id="themeStore">
+<div class="section-title">主题商店 · Theme Store</div>
+<div class="card glass"><b>桌面个性化</b><p class="small">壁纸、图标和桌面布局属于手机个人设置，切换剧本也会保留。</p>
+<div class="field"><label>上传壁纸</label><input type="file" accept="image/*" onchange="setWallpaper(event)"></div><div class="wallpreview" id="themeWallPreview"></div>
+<div class="field"><label>主题色</label><select id="themeTone" onchange="applyThemeTone(this.value)"><option value="rose">玫瑰粉紫</option><option value="violet">雾紫夜色</option><option value="blue">冰蓝银灰</option><option value="dark">深空黑</option></select></div>
+<div class="field"><label>应用图标风格</label><div class="tabs"><button onclick="setIconStyle('glass')">玻璃拟态</button><button onclick="setIconStyle('soft')">柔和圆角</button><button onclick="setIconStyle('mono')">极简单色</button></div></div>
+<button class="secondary" onclick="saveTheme()">保存当前主题</button></div>
+<div class="card glass"><b>已保存主题</b><div id="savedThemes" class="small">当前主题会保存在本机浏览器中。</div></div>
+</section>
+
+<section class="page" id="settings">
+<div class="section-title">设置 · Settings</div>
+<div class="card glass">
+<b>AI 接口 / API Provider</b><div class="small" style="margin-top:5px">在这里配置模型服务。原型仅保存表单演示，不会实际发送 API 请求。</div>
+<div class="field"><label>服务商</label><select id="provider" onchange="providerChanged()"><option>DeepSeek</option><option>OpenAI</option><option>Gemini</option><option>Grok</option><option>自定义 OpenAI 兼容接口</option></select></div>
+<div class="field"><label>接口名称</label><input id="apiName" placeholder="例如：My DeepSeek"></div>
+<div class="field"><label>API Base URL</label><input id="apiUrl" placeholder="https://api.example.com/v1"></div>
+<div class="field"><label>API Key</label><input id="apiKey" type="password" placeholder="粘贴你的 API Key"></div>
+<div class="field"><label>模型名称</label><input id="model" placeholder="例如：deepseek-chat"></div>
+<button class="primary" onclick="saveApi()">保存接口设置</button> <button class="secondary" onclick="toggleKey()">显示密钥</button>
+<div class="notice" style="margin-top:12px">安全提示：这是纯前端原型，密钥只保存在当前浏览器的本地存储中，不能用于正式发布。正式版本应通过后端安全保存密钥并代理 API 请求。不要在共享设备上输入真实密钥。</div>
+</div>
+<div class="card glass" id="scriptSetup"><b>剧本配置 / World Script</b><div class="small" style="margin-top:5px">只有保存并启动剧本后，主线、NPC、动态和私信才会出现。未启动剧本时，所有虚构 App 都保持空白。</div><div class="field"><label>剧本 / 世界名称</label><input id="scriptTitle" placeholder="例如：尚未选择剧本"></div><div class="field"><label>世界设定与人物关系</label><textarea id="scriptLore" placeholder="描述世界背景、人物、关系、规则……"></textarea></div><div class="field"><label>开场场景</label><textarea id="scriptOpening" placeholder="写下故事开始时发生的事情。"></textarea></div><div class="row" style="flex-wrap:wrap"><button class="primary" onclick="saveScript()">保存并启动剧本</button><button class="secondary" onclick="stopScript()">停止当前剧本</button></div><div class="small" id="scriptStatus" style="margin-top:10px">当前没有启动的剧本。</div></div>
+<div class="card glass"><b>真实服务 App</b><div class="small" style="margin-top:5px">美团和网易云音乐使用真实官方服务，不由剧本生成虚假订单、歌曲或会员权限。</div><p class="small">美团：打开官方美团外卖网页；网易云音乐：打开官方音乐服务并在官方页面/客户端登录。原型不会收集你的平台密码。</p><div class="row" style="flex-wrap:wrap"><button class="secondary" onclick="openExternal('https://waimai.meituan.com/')">打开美团 ↗</button><button class="secondary" onclick="openExternal('https://music.163.com/')">打开网易云音乐 ↗</button></div></div>
+<div class="card glass"><b>社交世界模拟</b>
+<div class="field row between"><label style="margin:0">NPC 主动更新</label><input class="toggle" type="checkbox" id="npcAuto" checked></div>
+<div class="field"><label>动态频率</label><select id="freq"><option>偶尔</option><option selected>经常</option><option>频繁</option></select></div>
+<div class="field row between"><label style="margin:0">陌生人主动添加好友</label><input class="toggle" type="checkbox" id="strangerAdd" checked></div>
+<div class="field row between"><label style="margin:0">陌生人主动私信</label><input class="toggle" type="checkbox" id="strangerDM" checked></div>
+<div class="field row between"><label style="margin:0">主线写作期间锁定互动</label><input class="toggle" type="checkbox" id="storyLock" checked></div>
+<div class="small">每个 App 的活跃程度</div><div id="appControls"></div>
+</div>
+<div class="card glass"><b>外观与壁纸</b><div class="field"><label>当前壁纸预览</label><div class="wallpreview" id="wallPreview"></div></div><div class="field"><label>从设备选择壁纸</label><input type="file" id="wallFile" accept="image/*" onchange="setWallpaper(event)"></div><button class="secondary" onclick="resetWallpaper()">恢复默认壁纸</button></div>
+<div class="card glass"><b>当前剧本</b><div class="field"><label>世界名称</label><input id="worldName" value="尚未选择剧本"></div><button class="secondary" onclick="saveWorld()">保存世界名称</button></div>
+</section>
+
+<section class="page" id="messages">
+<div class="section-title">消息 · 新的联系</div>
+<div id="messageContent"></div>
+</section>
+</main>
+<nav class="nav">
+<button class="active" data-page="home" onclick="showPage('home')"><b>⌂</b>首页</button>
+<button data-page="scripts" onclick="showPage('scripts')"><b>▤</b>剧本</button>
+<button data-page="story" onclick="showPage('story')"><b>✧</b>主线</button>
+<button data-page="messages" onclick="showPage('messages')"><b>♡</b>消息</button>
+<button data-page="themeStore" onclick="showPage('themeStore')"><b>✿</b>主题</button>
+<button data-page="settings" onclick="showPage('settings')"><b>⚙</b>设置</button>
+</nav></div><div class="toast" id="toast"></div>
+<script>
+const appNames=['小红书','微博','QQ','微信','网易云音乐','美团','百度','备忘录'];
+
+let feed=[],activeApp='小红书';
+let apiConfigured=!!localStorage.getItem('mw_api_demo');
+let activeScript=null;
+try{activeScript=JSON.parse(localStorage.getItem('mw_script_demo')||'null')}catch(e){activeScript=null}
+function toast(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',2200)}
+function showPage(p){if((p==='story'||p==='messages')&&!activeScript){p='settings';toast('请先配置 API 并启动剧本')}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(p).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='home')renderHome();if(p==='messages')renderMessages();if(p==='scripts')renderScripts();if(p==='story')renderStory();window.scrollTo(0,0)}
+function postHTML(p){return `<div class="post glass"><div class="row"><div class="avatar">${esc(p.name[0])}</div><div><b>${esc(p.name)}</b><div class="postmeta">${esc(p.tag)} · ${esc(p.time)}</div></div></div><p>${esc(p.text)}</p><div class="actions"><span>♡ ${Math.floor(3+Math.random()*17)}</span><span>评论</span><span>↗ 分享</span></div></div>`}
+
+let scripts = [];
+let currentScript = null;
+function renderScripts(){
+  const el=document.getElementById('scriptList');
+  if(!scripts.length){el.innerHTML='<div class="notice">目前还没有创建剧本。创建后会显示在这里。</div>';return;}
+  el.innerHTML=scripts.map((s,i)=>`<div class="card" style="background:#ffffff09;border:1px solid var(--line);padding:12px;margin:9px 0">
+    <div class="row between"><b>${esc(s.name)}</b>${currentScript===i?'<span class="pill">当前剧本</span>':''}</div>
+    <div class="small" style="margin:6px 0">${esc(s.world||'尚未填写世界背景')}</div>
+    <div class="row"><button class="primary" onclick="enterScript(${i})">${currentScript===i?'继续进入':'进入世界'}</button><button class="secondary" onclick="editScript(${i})">查看设定</button></div>
+  </div>`).join('');
+}
+function createScript(){
+  const name=document.getElementById('newScriptName').value.trim();
+  if(!name){toast('请先填写剧本名称');return;}
+  const s={name,world:document.getElementById('newScriptWorld').value.trim(),cast:document.getElementById('newScriptCast').value.trim(),opening:document.getElementById('newScriptOpening').value.trim(),fullText:document.getElementById('newScriptFullText').value,rules:document.getElementById('newScriptRules').value};
+  scripts.push(s);localStorage.setItem('mw_scripts_v4',JSON.stringify(scripts));document.getElementById('newScriptName').value='';document.getElementById('newScriptWorld').value='';document.getElementById('newScriptCast').value='';document.getElementById('newScriptOpening').value='';document.getElementById('newScriptFullText').value='';document.getElementById('newScriptRules').value='';
+  renderScripts();toast('剧本已创建。选择“进入世界”启动它。');
+}
+function enterScript(i){
+  currentScript=i;activeScript=scripts[i];localStorage.setItem('mw_active_script_v4',String(i));localStorage.setItem('mw_script_demo',JSON.stringify({title:activeScript.name,lore:activeScript.world,opening:activeScript.opening,fullText:activeScript.fullText,rules:activeScript.rules}));document.getElementById('worldLabel').textContent=scripts[i].name;document.getElementById('worldType').textContent='已启动剧本';
+  const opening=scripts[i].opening||'世界已经建立。你可以从这里开始书写主线。';
+  document.getElementById('storyChat').innerHTML=`<div class="bubble">${esc(opening)}</div>`;
+  renderScripts();renderHome();showPage('story');toast('已进入：'+scripts[i].name);
+}
+function editScript(i){
+  const s=scripts[i];alert('剧本：'+s.name+'\\n\\n世界背景：'+(s.world||'未填写')+'\\n\\n人物：'+(s.cast||'未填写')+'\\n\\n开场：'+(s.opening||'未填写'));
+}
+
+function renderHome(){let ready=!!activeScript;document.getElementById('worldType').textContent=ready?'剧本世界 · 已启动':'尚未建立';document.getElementById('homeHeadline').textContent=ready?'你的世界，正在发生。':'你的世界尚未开始。';document.getElementById('homeSubline').textContent=ready?'剧本已启动。虚拟社交内容将根据当前世界设定生成。':'先配置 AI API，再创建或导入剧本。启动剧本后，虚拟世界才会出现。';document.getElementById('worldStatus').textContent=ready?'世界已启动':'等待配置';document.getElementById('homeAction').textContent=ready?'进入主线 ↗':'前往设置 ↗';document.getElementById('homeAction').onclick=()=>showPage(ready?'story':'settings');document.getElementById('feedTitle').textContent=ready?'最近动态 · 来自当前剧本':'尚无世界动态';document.getElementById('homeFeed').innerHTML=ready?'<div class="notice">剧本已启动后，动态将由当前剧本和 AI 生成。原型演示不会自动伪造真实社交账户内容。</div>':'<div class="card glass"><b>还没有建立你的世界</b><p class="small">所有虚构 App 暂不显示动态、联系人或私信。请前往设置完成 API 与剧本配置。</p><button class="primary" id="setupCta">开始配置</button></div>';if(!ready)document.getElementById('setupCta').onclick=()=>showPage('settings')}
+function openExternal(url){window.open(url,'_blank','noopener,noreferrer')}
+function openApp(name){activeApp=name;if(name==='美团'){document.getElementById('appTitle').textContent='美团 · 真实服务';document.getElementById('appContent').innerHTML=`<div class="card glass"><b>连接真实美团服务</b><p class="small">将打开美团官方外卖网站。登录、商家信息、订单和支付均由美团处理，不属于剧本模拟。</p><button class="primary" onclick="openExternal('https://waimai.meituan.com/')">打开美团官方服务 ↗</button></div>`;showPage('appPage');return}if(name==='网易云音乐'){document.getElementById('appTitle').textContent='网易云音乐 · 真实音乐';document.getElementById('appContent').innerHTML=`<div class="card glass"><b>连接网易云音乐</b><p class="small">前往网易云音乐官方服务登录你的账户。歌曲播放、试听限制和 VIP 完整播放权限均由网易云音乐确认。本原型不会保存你的账号密码，也不会绕过版权或会员限制。</p><button class="primary" onclick="openExternal('https://music.163.com/')">打开网易云音乐 ↗</button><p class="small" style="margin-top:10px">提示：网页原型不能直接读取你的网易云 VIP 状态或保证内嵌播放。正式 iOS 版本需要采用网易云官方允许的授权/播放接入方式；若没有开放相应接口，则通过官方 App 或网页完成播放。</p></div>`;showPage('appPage');return}if(name==='淘宝'){
+ document.getElementById('appTitle').textContent='淘宝 · 当前世界商城';
+ const locked=!activeScript||!apiConfigured;
+ document.getElementById('appContent').innerHTML=locked?`<div class="card glass"><b>商城尚未开启</b><p class="small">请先配置 API 并启动剧本。商城商品、订单和收礼人属于各自剧本世界。</p></div>`:`<div class="card glass"><div class="row between"><b style="font-size:22px;color:#ff806d">淘宝</b><span class="pill">当前剧本商城</span></div><input id="shopSearch" placeholder="搜索商品、品牌或礼物"><div class="tabs"><button>精选</button><button>服装</button><button>数码</button><button>美妆</button><button>礼物</button></div><div class="product"><div class="pic">🎁</div><div style="flex:1"><b>心意礼盒 · 可定制卡片</b><div class="small">包装 / 贺卡 / 匿名寄送</div><div class="price">¥ 128</div><button class="secondary" onclick="giftFlow('心意礼盒',128)">送给 NPC</button></div></div><div class="product"><div class="pic">🎧</div><div style="flex:1"><b>无线耳机</b><div class="small">日常数码精选</div><div class="price">¥ 399</div><button class="secondary" onclick="buyItem('无线耳机',399)">加入订单</button></div></div><div class="product"><div class="pic">🌷</div><div style="flex:1"><b>鲜花花束</b><div class="small">可选择送达时间</div><div class="price">¥ 88</div><button class="secondary" onclick="giftFlow('鲜花花束',88)">送给 NPC</button></div></div><hr><b>我的订单</b><div id="shopOrders" class="small">暂无订单</div></div>`;
+ document.getElementById('appContent').insertAdjacentHTML('beforeend',activeScript?`<div class="card glass"><b>礼物寄送</b><p class="small">选择当前剧本中的收礼人，礼物会进入订单和物流记录。</p><button class="secondary" onclick="giftFlow('定制礼物',168)">创建礼物订单</button></div>`:'');
+ showPage('appPage');return;
+}
+if(name==='微信' && activeScript && apiConfigured){
+ document.getElementById('appTitle').textContent='微信';
+ document.getElementById('appContent').innerHTML=`<div class="card glass"><div class="row between"><b>微信钱包</b><button class="secondary" onclick="renderWallet()">收支明细 ↗</button></div><div class="small">零钱余额</div><div class="money" id="walletBalance">¥ ${walletBalance.toFixed(2)}</div><button class="secondary" onclick="renderWallet()">查看钱包</button></div><div class="card glass"><b>聊天</b><p class="small">当前剧本 NPC 的聊天、转账和剧情事件会同步到这里。</p><div class="ledger"><span>NPC 转账 / 剧情收入</span><span>自动记账</span></div></div><div id="walletPanel"></div>`;
+ showPage('appPage');return;
+}
+if(!activeScript||!apiConfigured){document.getElementById('appTitle').textContent=name;document.getElementById('appContent').innerHTML=`<div class="card glass"><div class="section-title">尚未建立你的世界</div><p class="small">${!apiConfigured?'请先在设置中配置 AI API。':'请先创建或导入一个剧本。'} 配置完成并启动剧本后，${esc(name)} 才会根据当前世界生成专属内容。</p><button class="primary" onclick="showPage('settings')">前往设置配置 ↗</button></div>`;showPage('appPage');return}document.getElementById('appTitle').textContent=name;document.getElementById('appContent').innerHTML=`<div class="card glass"><b>${esc(name)} · 当前剧本空间</b><p class="small">这里的内容属于当前剧本世界，不连接同名真实社交平台。</p><div class="notice">当前原型已启用剧本门控。完整的 AI 动态、联系人和自由私信将在后续接入后端模型与世界状态引擎。</div></div>`;showPage('appPage')}
+function renderStory(){let area=document.getElementById('storyArea');if(!activeScript){area.innerHTML='<div class="card glass"><b>还没有启动主线</b><p class="small">请先配置 API 并创建剧本。</p><button class="primary" id="storySetupCta">前往配置</button></div>';document.getElementById('storySetupCta').onclick=()=>showPage('settings');return}area.innerHTML=`<div class="card glass"><b>${esc(activeScript.title||activeScript.name||'当前剧本')}</b><p style="font-size:14px;line-height:1.7">${esc(activeScript.opening||activeScript.lore)}</p></div><div class="chatbox glass" id="storyChat"><div class="bubble">世界已建立。你可以直接输入想说的话或想做的事，不需要选择选项。</div></div><div class="bottom-input"><input id="storyInput" placeholder="自由对话 / 描述你的行动…" onkeydown="if(event.key==='Enter')sendStory()"><button class="primary" onclick="sendStory()">发送</button></div><p class="small">当前为前端演示回复；配置真实后端后才能调用所选模型生成持续剧情。</p>`}
+function renderMessages(){document.getElementById('messageContent').innerHTML=activeScript?'<div class="card glass"><b>当前世界的消息</b><p class="small">剧本启动后，NPC 私信和陌生人联系将根据社交模拟设置生成。</p></div>':'<div class="card glass"><b>暂无消息</b><p class="small">先配置 API 并启动剧本。没有剧本时不会出现虚构联系人或陌生人私信。</p><button class="primary" id="messagesSetupCta">前往设置</button></div>'}
+function newPost(){let t=prompt('写下你想发布的动态：');if(t){feed.push({name:'你',tag:'@me',time:'刚刚',text:t,app:activeApp});document.getElementById('appContent').insertAdjacentHTML('afterbegin',postHTML(feed[feed.length-1]));toast('已发布到当前剧本世界')}}
+function renderMessages(){if(!currentScript){document.getElementById('messageContent').innerHTML='<div class="card glass"><div class="small">还没有剧本世界，因此暂时没有虚拟消息或好友申请。</div><button class="secondary" onclick="showPage(\'scripts\')">去创建剧本</button></div>';return;}document.getElementById('messageContent').innerHTML=`<div class="card glass"><div class="row"><div class="avatar">周</div><div style="flex:1"><b>周予安</b><div class="small">陌生人 · 好友申请</div><div style="font-size:13px;margin-top:7px">你好，我是今天在图书馆见过的周予安，可以认识一下吗？</div></div></div><div class="row" style="margin-top:12px"><button class="secondary" onclick="toast('已忽略申请')">忽略</button><button class="primary" onclick="toast('已接受，已加入好友')">接受</button></div></div><div class="card glass"><div class="row"><div class="avatar">林</div><div><b>林知夏</b><div class="small">微信 · 18:49</div><div style="font-size:13px;margin-top:5px">你到宿舍了吗？外面雨挺大的。</div></div></div><button class="secondary" style="margin-top:12px" onclick="openApp('微信')">打开聊天</button></div>`}
+function sendStory(){if(!currentScript){toast('请先创建并启动一个剧本');return;}let i=document.getElementById('storyInput'),v=i.value.trim();if(!v)return;let c=document.getElementById('storyChat');c.insertAdjacentHTML('beforeend',`<div class="bubble me">${esc(v)}</div>`);let eventMsg='这条主线消息已记录。正式接入 AI 与世界状态引擎后，会根据剧情自动更新对应 App。';const transfer=v.match(/(?:转账|给你转了|给我转了)[^0-9]{0,12}(\d+(?:\.\d+)?)/);const income=v.match(/(?:工资|薪水|赚到|收入)[^0-9]{0,12}(\d+(?:\.\d+)?)/);if(transfer){addMoney('主线：NPC 转账',Number(transfer[1]));eventMsg='微信钱包已记入一笔 NPC 转账 ¥'+Number(transfer[1]).toFixed(2)+'。';}else if(income){addMoney('主线：工作收入',Number(income[1]));eventMsg='微信钱包已记入一笔工作收入 ¥'+Number(income[1]).toFixed(2)+'。';}c.insertAdjacentHTML('beforeend',`<div class="bubble">${esc(eventMsg)}</div>`);i.value='';c.scrollTop=c.scrollHeight}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function providerChanged(){let p=document.getElementById('provider').value;let vals={'DeepSeek':['https://api.deepseek.com','deepseek-chat'],'OpenAI':['https://api.openai.com/v1','gpt-4.1-mini'],'Gemini':['https://generativelanguage.googleapis.com/v1beta','gemini-2.5-flash'],'Grok':['https://api.x.ai/v1','grok-3'],'自定义 OpenAI 兼容接口':['','']};document.getElementById('apiUrl').value=vals[p][0];document.getElementById('model').value=vals[p][1]}
+function saveApi(){let d={provider:document.getElementById('provider').value,name:document.getElementById('apiName').value,url:document.getElementById('apiUrl').value,key:document.getElementById('apiKey').value,model:document.getElementById('model').value};if(!d.url||!d.model||!d.key){toast('请填写 API URL、Key 和模型名称');return}localStorage.setItem('mw_api_demo',JSON.stringify(d));apiConfigured=true;toast('API 配置已保存（演示）');renderHome()}
+function saveScript(){if(!apiConfigured){toast('请先保存 AI API 配置');return}let title=document.getElementById('scriptTitle').value.trim(),lore=document.getElementById('scriptLore').value.trim(),opening=document.getElementById('scriptOpening').value.trim();if(!title||(!lore&&!opening)){toast('请填写剧本名称和世界设定或开场场景');return}activeScript={title,lore,opening,startedAt:Date.now()};localStorage.setItem('mw_script_demo',JSON.stringify(activeScript));document.getElementById('scriptStatus').textContent='已启动：'+title;document.getElementById('worldName').value=title;document.getElementById('worldLabel').textContent=title;toast('剧本已启动，世界现在开始');renderHome()}
+function stopScript(){activeScript=null;localStorage.removeItem('mw_script_demo');document.getElementById('scriptStatus').textContent='当前没有启动的剧本。';toast('剧本已停止，虚构 App 已清空');renderHome()}
+function toggleKey(){let x=document.getElementById('apiKey');x.type=x.type==='password'?'text':'password'}
+function setWallpaper(e){let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f);document.getElementById('phone').style.backgroundImage=`linear-gradient(160deg,rgba(12,15,25,.76),rgba(18,15,27,.83)),url("${u}")`;document.getElementById('wallPreview').style.backgroundImage=`url("${u}")`;toast('壁纸已应用到原型')}
+function resetWallpaper(){document.getElementById('phone').style.backgroundImage='';document.getElementById('wallPreview').style.backgroundImage='';toast('已恢复默认壁纸')}
+function saveWorld(){let v=document.getElementById('worldName').value;document.getElementById('worldLabel').textContent=v;toast('世界名称已更新')}
+let walletBalance=Number(localStorage.getItem('mw_wallet_v4')||0), walletLedger=JSON.parse(localStorage.getItem('mw_ledger_v4')||'[]'), shopOrders=JSON.parse(localStorage.getItem('mw_orders_v4')||'[]');
+function renderWallet(){const panel=document.getElementById('walletPanel');if(!panel)return;panel.innerHTML=`<div class="card glass"><b>钱包 · 收支明细</b><div class="money">¥ ${walletBalance.toFixed(2)}</div>${walletLedger.length?walletLedger.map(x=>`<div class="ledger"><span>${esc(x.label)}</span><span style="color:${x.amount>=0?'#a9d8bb':'#f1a6aa'}">${x.amount>=0?'+':'-'}¥ ${Math.abs(x.amount).toFixed(2)}</span></div>`).join(''):'<p class="small">还没有收支记录。NPC 转账或主线工作收入会记录在这里。</p>'}</div>`}
+function addMoney(label,amount){walletBalance=Math.max(0,walletBalance+amount);walletLedger.unshift({label,amount,time:Date.now()});localStorage.setItem('mw_wallet_v4',walletBalance);localStorage.setItem('mw_ledger_v4',JSON.stringify(walletLedger));}
+function buyItem(name,price){if(walletBalance<price){toast('余额不足；原型暂不接入真实支付');return;}addMoney('购买：'+name,-price);shopOrders.unshift({name,price,kind:'自购'});localStorage.setItem('mw_orders_v4',JSON.stringify(shopOrders));toast('订单已创建，已同步扣除剧本钱包余额');}
+function giftFlow(item,price){const who=prompt('送给谁？请输入当前剧本 NPC 名称：');if(!who)return;const note=prompt('专属卡片内容（可留空）：')||'';const anonymous=confirm('是否匿名寄送？');shopOrders.unshift({name:item,price,kind:'礼物',to:who,note,anonymous,status:'待发货'});localStorage.setItem('mw_orders_v4',JSON.stringify(shopOrders));toast('礼物订单已创建：'+who+' 将收到礼物');}
+function applyThemeTone(v){const colors={rose:['#e9b8ca','#a99acb'],violet:['#c5b4e8','#766caa'],blue:['#a8c8df','#6c8fae'],dark:['#a4a4ad','#444650']};document.documentElement.style.setProperty('--pink',colors[v][0]);document.documentElement.style.setProperty('--purple',colors[v][1]);}
+function setIconStyle(v){document.querySelectorAll('.appicon').forEach(x=>{x.style.borderRadius=v==='soft'?'50%':v==='mono'?'16px':'19px';x.style.filter=v==='mono'?'grayscale(1)':'none';});localStorage.setItem('mw_icon_style_v4',v);toast('图标样式已应用');}
+function saveTheme(){const v={tone:document.getElementById('themeTone').value,icon:localStorage.getItem('mw_icon_style_v4')||'glass'};localStorage.setItem('mw_theme_v4',JSON.stringify(v));document.getElementById('savedThemes').textContent='已保存：'+v.tone+' · '+v.icon;toast('主题已保存在本机');}
+document.getElementById('appControls').innerHTML=appNames.map(n=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span style="font-size:13px">${n}</span><select style="width:115px;padding:7px;font-size:12px"><option>关闭</option><option selected>偶尔</option><option>经常</option></select></div>`).join('');
+try{const savedScripts=JSON.parse(localStorage.getItem('mw_scripts_v4')||'[]');if(savedScripts.length){scripts=savedScripts;const idx=Number(localStorage.getItem('mw_active_script_v4'));if(Number.isInteger(idx)&&scripts[idx]){currentScript=idx;activeScript=scripts[idx];}renderScripts();}}catch(e){}
+if(activeScript){document.getElementById('scriptTitle').value=activeScript.title||'';document.getElementById('scriptLore').value=activeScript.lore||'';document.getElementById('scriptOpening').value=activeScript.opening||'';document.getElementById('scriptStatus').textContent='已启动：'+activeScript.title;}renderScripts();renderHome();renderMessages();document.getElementById('wallPreview').style.backgroundImage="url('https://images.unsplash.com/photo-1614728263952-84ea256f9679?q=80&w=900')";
+</script></body></html>
