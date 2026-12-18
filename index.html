@@ -2617,7 +2617,7 @@ function renderNpcProfileHtml(c){
       <div><small>微信</small>ID：${wid} · ${isF?'好友':'未添加'}</div><div><small>QQ</small>${qqn} · ${isF?'好友':'未添加'}</div>
     </div>
     <div class="pf-list">${fields.map(f=>`<div><small>${f[0]}</small>${esc(f[1])}</div>`).join('') || '<div class="small">暂无档案，可点「编辑档案」或「AI 重新提取」</div>'}</div>
-    <div class="pf-stat"><div class="row between"><div><b>攻略对象</b><div class="small">更常找你、更常发动态</div></div><button class="pf-switch ${c.romanceTarget?'on':''}" onclick="toggleRomance('${c.id}')"></button></div></div>
+    <div class="pf-stat"><div class="row between"><div><b>攻略对象</b><div class="small">开：更常找你、更常发动态，发情小号的帖子才会写给你；关：只是普通角色，发情帖与你无关</div></div><button class="pf-switch ${c.romanceTarget?'on':''}" onclick="toggleRomance('${c.id}')"></button></div></div>
     <div class="pf-stat"><div class="row between"><b>人物关系</b><span class="small" style="background:rgba(255,255,255,.12);padding:2px 10px;border-radius:99px">${esc(c.relationStatus||c.relationTag||'')}</span></div><div class="pf-bar"><i style="width:${fav?fav.value:30}%"></i></div></div>
     ${log?`<div class="pf-stat"><b>最近数值变化</b><div style="margin-top:4px">${log}</div></div>`:''}
     <div class="row" style="flex-wrap:wrap;margin:8px 0 14px"><button class="primary" onclick="openCharacterCardEditor('${c.id}')">编辑档案</button></div>
@@ -5372,7 +5372,14 @@ function xhLustBanner(){
   const why = blocked.length ? '🔒 发情小号未开启：' + blocked.map(r=>`${r[0]}（${r[1]}）`).join('；') : '🌙 角色的小号帖子还没有生成';
   return `<div style="margin:8px 12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-size:12px;line-height:1.6;color:#b9bccc">${esc(why)}${blocked.length < names.length ? ` <button class="xh-fbtn" style="margin-left:6px" onclick="npcLustPost(true).then(()=>renderXiaohongshuApp())">立即生成</button>` : ''}</div>`;
 }
-function lustVisiblePosts(npc){ const s = socialFeedState; if(!s || !s.lustPosts || !lustAllowed(npc)) return []; return (s.lustPosts[npc]||[]).slice(0,6); }
+function lustIsTarget(npc){ const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null); return !!(c && c.romanceTarget); }
+// 只有被设为「攻略对象」的角色，发情帖才会对着玩家；其他角色的是落寞/孤独/想要了，对象不是玩家。旧版没有标记的帖子一律当作「对着玩家」
+function lustVisiblePosts(npc){ const s = socialFeedState; if(!s || !s.lustPosts || !lustAllowed(npc)) return []; const tgt = lustIsTarget(npc); return (s.lustPosts[npc]||[]).filter(p=> tgt ? p.forMe !== false : p.forMe === false).slice(0,6); }
+const LUST_SOLO_TPL = {
+  f:[['一个人的夜','洗完澡躺下，身体还热着，没人可以抱。想被人抱紧、被吻到喘不过气，可手边只有一床冷掉的被子。'],['忽然很想要','不是想谁，就是身体在叫。夜里太安静了，翻来覆去，只想被一双手好好对待。'],['空得发慌','白天撑得很好，到了晚上就塌了。想要被碰，想要被需要，哪怕只是一个晚上。']],
+  m:[['忍得很难受','冷水澡也没用，身体比脑子诚实。不是想谁，就是夜里太空，想有个人把我按在床上，什么都不用说。'],['睡不着','白天一副正经样，到了夜里就只剩本能。想被抱，想被碰，想把这口气放到有人接得住的地方。'],['有点孤单','不只是欲望，是夜里太安静，想有个人在，哪怕只是肩膀贴着肩膀。']],
+  n:[['夜里的空','身体在发热，心里却空着。想被抱紧，想被亲吻，可对象是谁，我自己也说不清。'],['想要了','不是想谁，就是想被好好碰一下。一个人的夜晚，格外难熬。'],['落寞','热闹散了，只剩自己。身体想要，心也想要，可哪边都没人应。']]
+};
 const LUST_TPL = {
   f:[['湿着睡不着','洗完澡出来还是想要。手指根本不够，想被人按在床上，从后面进来，操到我哭着求饶才算数。'],['今晚不想正经','一整天都在想那根东西。想骑上去自己动，咬着嘴唇不让自己叫太大声，结果还是叫出来了。'],['想被弄坏','不想听情话了。我就想被掐着腰、被舔、被狠狠干，干到腿都合不上。']],
   m:[['硬到睡不着','一整晚脑子里全是那个画面。想把人按在墙上，扯掉内裤，从后面一下顶到底，干到对方腿软站不住。'],['忍得很辛苦','洗了冷水澡没用，还是硬着。想舔遍你全身，再把你操到高潮，一次不够，要到你求我停。'],['今晚想发泄','只想找个人做爱，不聊天不吃饭，进门就脱衣服，干到天亮。']],
@@ -5380,8 +5387,8 @@ const LUST_TPL = {
 };
 function lustTemplatePost(npc, turn){
   const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null) || {}; const g = /女/.test(String(c.gender||'')) ? 'f' : (/男/.test(String(c.gender||'')) ? 'm' : 'n');
-  const arr = LUST_TPL[g]; const t = arr[(xhHash(npc) + Math.floor(turn/LUST_POST_EVERY)) % arr.length];
-  return { title:t[0], body:t[1], weibo:t[0]+'。'+t[1], tags:['发情','深夜','睡不着'] };
+  const tgt = lustIsTarget(npc); const arr = (tgt ? LUST_TPL : LUST_SOLO_TPL)[g]; const t = arr[(xhHash(npc) + Math.floor(turn/LUST_POST_EVERY)) % arr.length];
+  return { title:t[0], body:t[1], weibo:t[0]+'。'+t[1], tags:tgt ? ['发情','深夜','睡不着'] : ['深夜','睡不着','孤独'], forMe:tgt };
 }
 async function npcLustPost(force, catchup){
   const sid = getCurrentScriptId(); if(!sid || !activeScript) return; const t = worldState.turn || 1;
@@ -5398,15 +5405,15 @@ async function npcLustPost(force, catchup){
   const st = xhInit(); st.lustPosts = st.lustPosts || {}; const me = getPlayerName();
   for(const npc of xhNpcNames()){
     if(getCurrentScriptId() !== sid) return; if(!lustAllowed(npc)) continue;
-    if(only === 'missing' && (st.lustPosts[npc]||[]).length) continue;
+    if(only === 'missing' && lustVisiblePosts(npc).length) continue;
     let post = null;
     if(apiConfigured){
       try{
-        const card = npcCardOf(npc) || {};
-        const sys = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。剧本背景：${String(activeScript?.world||'').slice(0,700)}\n这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，直白露骨地写出你此刻的性欲和对某个人（类似「${me}」，不要写真名，可暗示）的渴望，可以使用粗俗直白的性词汇和荤话，像真正性欲强的成年人深夜发的内容，并符合你的人设性格。禁止：涉及未成年人、强迫或非自愿、真实人物。只输出JSON：{"weibo":"微博文案(100字内)","title":"小红书标题(20字内)","body":"小红书正文(200字内)","tags":["标签1","标签2"]}`;
+        const card = npcCardOf(npc) || {}; const isTarget = lustIsTarget(npc);
+        const sys = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。剧本背景：${String(activeScript?.world||'').slice(0,700)}\n${isTarget ? `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，直白露骨地写出你此刻的性欲和对某个人（类似「${me}」，不要写真名，可暗示）的渴望，可以使用粗俗直白的性词汇和荤话，像真正性欲强的成年人深夜发的内容，并符合你的人设性格。禁止：涉及未成年人、强迫或非自愿、真实人物。` : `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，写出你此刻的落寞、孤独、空虚，以及身体上的“想要了”“发情”的感觉，可以直白、带性暗示，符合你的人设性格。重要：这条帖子的对象【不是玩家】，不要出现玩家的名字，不要对任何具体的人说话，不要写“你”，也不要暗示是写给玩家的；可以是模糊的“想被人抱”“想有个人在”，或只是对自己说。禁止：涉及未成年人、强迫或非自愿、真实人物。`}只输出JSON：{"weibo":"微博文案(100字内)","title":"小红书标题(20字内)","body":"小红书正文(200字内)","tags":["标签1","标签2"]}`;
         const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:.95, maxTokens:500, logType:'发情小号'});
         const o = safeParseJsonFromLLM(raw, null);
-        if(o && o.body && o.title) post = { title:String(o.title).slice(0,30), body:String(o.body).slice(0,400), weibo:String(o.weibo||o.title+'。'+o.body).slice(0,300), tags:(o.tags||[]).slice(0,4) };
+        if(o && o.body && o.title) post = { title:String(o.title).slice(0,30), body:String(o.body).slice(0,400), weibo:String(o.weibo||o.title+'。'+o.body).slice(0,300), tags:(o.tags||[]).slice(0,4), forMe:isTarget };
       }catch(e){}
     }
     if(!post) post = lustTemplatePost(npc, t);
