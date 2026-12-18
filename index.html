@@ -616,8 +616,15 @@ hr{border:0;border-top:1px solid var(--line);margin:13px 0}
 .ncm-search-row{display:flex;gap:8px;align-items:center;margin:10px 0}.ncm-search-row input{flex:1;min-width:0}.ncm-song-meta{min-width:0;flex:1}.ncm-song-meta b{display:block;overflow-wrap:anywhere}.ncm-status{font-size:11px;color:var(--muted);line-height:1.5;margin-top:7px}
 .ncm-play-pill{border:0;background:var(--accent1);color:var(--accent-ink);font-weight:700;border-radius:20px;padding:6px 14px;font-size:12px;flex-shrink:0}
 .ncm-play-pill.playing{background:var(--accent2);color:var(--accent-ink)}
-.ncm-mini{position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),406px);bottom:76px;padding:10px 13px;border-radius:18px;background:linear-gradient(100deg,color-mix(in srgb,var(--accent1) 42%,#241d2e),color-mix(in srgb,var(--accent2) 45%,#1d1b2e));backdrop-filter:blur(22px);border:1px solid color-mix(in srgb,var(--accent1) 45%,transparent);display:none;align-items:center;justify-content:space-between;z-index:11;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.ncm-mini{position:fixed;left:max(0px,calc(50vw - 215px));top:56%;display:none;align-items:center;z-index:11;max-width:min(100vw,430px)}
 .ncm-mini.show{display:flex}
+.ncm-mini-tab{width:36px;height:44px;border:1px solid color-mix(in srgb,var(--accent1) 45%,transparent);border-left:0;border-radius:0 22px 22px 0;background:linear-gradient(135deg,color-mix(in srgb,var(--accent1) 55%,#241d2e),color-mix(in srgb,var(--accent2) 55%,#1d1b2e));color:#fff;font-size:18px;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.4);backdrop-filter:blur(14px);opacity:.92}
+.ncm-mini.playing .ncm-mini-tab span{display:inline-block;animation:ncmPulse 1.6s ease-in-out infinite}
+@keyframes ncmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+.ncm-mini-body{display:none;align-items:center;gap:8px;padding:8px 10px 8px 12px;border-radius:0 24px 24px 0;background:linear-gradient(100deg,color-mix(in srgb,var(--accent1) 42%,#241d2e),color-mix(in srgb,var(--accent2) 45%,#1d1b2e));backdrop-filter:blur(22px);border:1px solid color-mix(in srgb,var(--accent1) 45%,transparent);border-left:0;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:min(92vw,360px)}
+.ncm-mini.open .ncm-mini-tab{display:none}
+.ncm-mini.open .ncm-mini-body{display:flex}
+.ncm-mini-body .mini-btn{padding:6px 9px;flex:none}
 .ncm-subtabs{display:flex;gap:6px;margin:10px 0 14px;flex-wrap:wrap}
 .ncm-subtabs button{border:1px solid var(--line);background:rgba(255,255,255,.07);color:#e6dfed;border-radius:20px;padding:6px 12px;font-size:12px}
 .ncm-subtabs button.active{background:linear-gradient(100deg,var(--accent1),var(--accent2));color:var(--accent-ink);font-weight:700;border-color:transparent}
@@ -1299,17 +1306,17 @@ hr{border:0;border-top:1px solid var(--line);margin:13px 0}
 </div>
 
 <!-- 网易云迷你播放条 -->
-<div class="ncm-mini" id="ncmMiniBar" onclick="openNcmPlayerModal()">
-  <div class="row" style="min-width:0;flex:1">
-    <div class="avatar" style="border-radius:10px;background:rgba(255,255,255,.16);color:#fff">♫</div>
-    <div style="min-width:0">
-      <b id="ncmMiniTitle" style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未在播放</b>
-      <div class="small" id="ncmMiniArtist" style="color:#efe0ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">点击展开播放器</div>
+<div class="ncm-mini" id="ncmMiniBar">
+  <button class="ncm-mini-tab" onclick="ncmMiniOpen(true)" aria-label="展开音乐播放器"><span>♪</span></button>
+  <div class="ncm-mini-body">
+    <div style="min-width:0;flex:1;cursor:pointer" onclick="openNcmPlayerModal()">
+      <b id="ncmMiniTitle" style="font-size:13px;display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">未在播放</b>
+      <div class="small" id="ncmMiniArtist" style="color:#efe0ef;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">点击展开播放器</div>
     </div>
-  </div>
-  <div class="row" onclick="event.stopPropagation()">
+    <button class="mini-btn" onclick="ncmShareOpen()" title="分享给微信好友">💬</button>
     <button class="mini-btn" onclick="toggleNcmLike()" id="ncmMiniLikeBtn">♡</button>
     <button class="primary" style="padding:6px 12px;border-radius:99px;font-size:12px" onclick="toggleNcmPlay()" id="ncmMiniPlayBtn">▶</button>
+    <button class="mini-btn" onclick="ncmMiniOpen(false)" title="收起">‹</button>
   </div>
 </div>
 
@@ -4383,6 +4390,7 @@ function wxMsgForLLM(m){
   if(m.type==='sticker'){ const lb=m.stickerLabel||'表情'; const mean=WX_STICKER_MEANING[lb]||''; return `[${m.sender==='me'?'对方':'你'}发来表情包：${m.stickerArt||''}「${lb}」${mean?'，含义：'+mean:''}]`; }
   if(m.type==='image') return '[图片]';
   if(m.type==='card') return `[名片] ${m.cardName||''}`;
+  if(m.type==='song') return `[${m.sender==='me'?'对方':'你'}分享了一首歌《${m.title||''}》- ${m.artist||''}${m.note?'，并说：'+m.note:''}${m.lyric?'；歌词节选：'+String(m.lyric).slice(0,360):''}]`;
   return m.text||'';
 }
 function wxFallbackReply(peer, opts){
@@ -4672,11 +4680,11 @@ async function triggerWxNpcReply(peer, userPromptText, opts){
     const meName = getPlayerName();
     const mem = buildMemoryDigestForNpc(peer);
     const historySlice = (wxState.chats[peer]||[]).filter(m=>m.type!=='sys' && !m.recalled && !(m.sender!=='me' && m.text==='嗯，我知道了。')).slice(-10).map(m=>({role:m.sender==='me'?'user':'assistant', content:wxMsgForLLM(m)}));
-    if(userPromptText && !opts.sticker && (!historySlice.length || historySlice[historySlice.length-1].content !== userPromptText)){
+    if(userPromptText && !opts.sticker && !opts.song && (!historySlice.length || historySlice[historySlice.length-1].content !== userPromptText)){
       historySlice.push({role:'user', content:userPromptText});
     }
     const sys = buildNpcPersonaPrompt(peer, '微信私聊', meName) + `\n【角色记忆参考】\n${mem}\n本次最多输出三句角色直接说出的话（一两句也可以，不必凑满）；不要输出表情包指令、动作或旁白。表情符号可以自然地放在话里。${WX_REPLY_RULES}${opts.sticker ? `\n玩家刚给你发了一个表情包：${opts.sticker.art}「${opts.sticker.label}」，意思是：${WX_STICKER_MEANING[opts.sticker.label]||''}。你必须针对这个表情包的情绪和含义，按你的性格做出具体回应（接话、调侃、哄、反问都可以），不要无视它。` : ''}${opts.transferId ? '\n玩家刚向你转账。你必须先决定是否收下，依据你的性格和你们现在的关系：回复最开头必须加标记 [收款] 或 [退还]（二选一），标记之后再说一句符合你决定的话。' : ''}\n只有剧情合理时（比如玩家向你借钱或要钱、你想把钱给对方、还钱、过节表心意），才可以在这句话末尾加 [转账:金额|备注]，金额是符合常识的正整数（一般不超过500）；不合理时不要加。`;
-    let reply = await callLLM(historySlice, sys + (opts.redpacket ? '\n补充：这次是红包而不是转账，你已经领取了，不要输出[收款]/[退还]，直接按性格回应。' : ''), {temperature:0.88, maxTokens:360});
+    let reply = await callLLM(historySlice, sys + (opts.redpacket ? '\n补充：这次是红包而不是转账，你已经领取了，不要输出[收款]/[退还]，直接按性格回应。' : '') + (opts.song ? ncmSongReplyRule(opts.song) : ''), {temperature:0.88, maxTokens:360});
 
     // 先解析标记，再取第一句，避免标记被截掉
     let _decision = null, _tf = null;
@@ -4951,6 +4959,8 @@ function renderWeixinApp(){
         contentHtml = `<div class="wx-transfer-card ${m.kind==='redpacket'?'rp ':''}${tst!=='pending'?'done':''}" onclick="clickWxTransferCard('${m.id}')"><div class="wx-transfer-amt">${m.kind==='redpacket'?'🧧 ':''}¥${amtNum}</div><div class="wx-transfer-sub">${esc(m.note||'转账')} · ${wxTfLabel(m)}</div><div class="wx-transfer-foot">微信转账</div></div>`;
       }else if(m.type==='sticker'){
         contentHtml = `<div class="wx-sticker-box"><div class="wx-sticker-art">${esc(m.stickerArt||'😿💧')}</div><div class="wx-sticker-cap">${esc(m.stickerLabel||'表情包')}</div></div>`;
+      }else if(m.type==='song'){
+        contentHtml = `<div class="wx-card-box"><div class="wx-card-hd"><div class="wx-av" style="width:38px;height:38px;border-radius:8px;font-size:18px;background:linear-gradient(135deg,#e0475a,#8f2b4f);color:#fff">♫</div><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.title||'')}</b><div class="small">${esc(m.artist||'')}</div></div></div><div class="wx-card-ft">网易云音乐</div></div>`;
       }else if(m.type==='card'){
         const _cav = getPersonAvatarUrl(m.cardName);
         contentHtml = `<div class="wx-card-box"><div class="wx-card-hd"><div class="wx-av" style="width:38px;height:38px;border-radius:8px;font-size:15px">${_cav?`<img src="${esc(_cav)}" alt="">`:esc((m.cardName||'?')[0])}</div><b>${esc(m.cardName||'')}</b></div><div class="wx-card-ft">个人名片</div></div>`;
@@ -5294,10 +5304,52 @@ function xhNameTable(kind){
 }
 function xhAltOf(npc){ return xhNameTable('alt')[npc] || ''; }      // 微博「碎碎念」号
 function xhLustOf(npc){ return xhNameTable('lust')[npc] || ''; }   // 小红书「发情」号
+// 小号简介：不再写年龄/职业/性格词，改成符合人设的座右铭 / 身份标签。小红书号偏暧昧，微博号偏碎碎念的生活感；AI 生成一次后固定存在角色卡里，没生成之前用本地句库兜底
+const XH_BIO_POOL = {
+  lust: {
+    _:['有些话，只想说给睡不着的人听。','别问我是谁，问我今晚睡了没。','白天体面，夜里随你。','不熟，但可以聊到天亮。','想要的东西，从来不写在脸上。'],
+    calm:['安静的人，心里最吵。','话不多，但每句都算数。','越克制的人，越藏不住。','夜深了，才肯把自己放下。'],
+    strong:['想要的，我不说第二遍。','我喜欢的东西，一向不太讲道理。','别靠太近，除非你想好了。','规矩是白天的事。'],
+    soft:['想被人好好抱一下。','要不要来我这里躲一会儿。','夜里的我，比白天坦白一点。','慢慢来，我不急。'],
+    sly:['故意的，你猜是哪一句。','我只对想钓的鱼好脾气。','坏心思都在晚上营业。','喜欢看你猜不透我的样子。'],
+    proud:['才不是在等你消息。','嘴上说不要，你别当真。','我只是睡不着，不是想你。','喜欢这件事，我不太会说。']
+  },
+  alt: {
+    _:['随手记点没用的事。','今天也有好好吃饭。','下班路上的碎碎念。','一日三餐，偶尔失眠。','没什么特别的，就是日子。'],
+    calm:['雨天的窗边，一杯茶。','慢慢过，慢慢写。','睡前清空一下脑子。','日子很淡，也还行。'],
+    strong:['忙完了，顺便记一笔。','今天又开了一天的会。','记下来，免得忘了。','加班的人，借个地方说话。'],
+    soft:['做饭，养花，等天亮。','今天天气不错，适合想事情。','把小事都留在这里。','猫和晚饭，都还不错。'],
+    sly:['看热闹的，偶尔发言。','记点能记的，剩下的不写。','路过，顺便留个爪印。','观察日记，勿扰。'],
+    proud:['随便发发，别当真。','没什么想说的，就是想说。','自言自语中。','写给自己看的。']
+  }
+};
+function xhBioTrait(txt){ if(/强势|掌控|霸道|威严|严厉|专断|控制欲|强硬|暴躁|易怒/.test(txt)) return 'strong'; if(/温柔|体贴|细心|耐心|暖|照顾|包容|内向|害羞|腼腆/.test(txt)) return 'soft'; if(/腹黑|心机|城府|算计|狡猾|精明/.test(txt)) return 'sly'; if(/嘴硬|傲娇|别扭|口是心非/.test(txt)) return 'proud'; if(/沉稳|克制|冷静|内敛|寡言|沉默|话少|稳重|孤独|冷淡|疏离/.test(txt)) return 'calm'; return '_'; }
+function xhLocalBio(npc, kind){
+  const d = npcDemo(npc); const tr = xhBioTrait(d.txt); const pool = XH_BIO_POOL[kind==='lust'?'lust':'alt']; const arr = [...(pool[tr]||[]), ...pool._];
+  return arr[xhHash('bio' + kind + getCurrentScriptId() + npc) % arr.length];
+}
+let _xhBioChain = Promise.resolve(); const _xhBioBusy = new Set();
+function xhQueueAltBio(npc){
+  const c = npcCardOf(npc); const _bk = getCurrentScriptId()+'|'+npc; if(!c || c.altBio?.aiDone || _xhBioBusy.has(_bk) || !apiConfigured) return; _xhBioBusy.add(_bk);
+  _xhBioChain = _xhBioChain.then(async ()=>{
+    try{
+      const sc = activeScript; const d = npcDemo(npc);
+      const sys = `你是角色「${npc}」。身份：${c.identity||''}。性格：${c.personality||''}。剧本背景：${String(sc?.world||'').slice(0,500)}\n你有两个不想让熟人认出来的匿名小号，请各写一句个人简介（座右铭或身份标签的感觉）：\n1. xhs：小红书小号，气质暧昧、克制又撩人，像夜里才开口的人，含蓄，不露骨；\n2. wb：微博小号，碎碎念的生活感，平淡随性，像普通人随手写的。\n硬性要求：两句风格明显不同；每句 8~22 个字；必须符合你的性格与人设气质；不能出现年龄、职业、头衔、公司、真名或任何能直接认出你是谁的信息；不要写“小号”二字。只输出 JSON：{"xhs":"...","wb":"..."}`;
+      const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:.95, maxTokens:160, timeoutMs:30000, logType:'小号简介'});
+      const m = String(raw||'').match(/\{[\s\S]*\}/); if(!m) throw new Error('格式不对');
+      const j = JSON.parse(m[0]); const idKey = String(c.identity||'').slice(0,3); const bad = t=>!t || t.length>34 || /岁|\d{2}/.test(t) || t.includes(npc) || (idKey && idKey.length>=2 && t.includes(idKey)) || /小号/.test(t);
+      const a = String(j.xhs||'').trim(), b = String(j.wb||'').trim();
+      c.altBio = { lust: bad(a) ? (c.altBio?.lust||'') : a, alt: bad(b) ? (c.altBio?.alt||'') : b, aiDone:true };
+      saveCharacterCards();
+    }catch(e){ console.warn('小号简介生成失败，使用本地句库', e); c.altBio = Object.assign({aiDone:true}, c.altBio||{}); try{ saveCharacterCards(); }catch(_){} }
+    finally{ _xhBioBusy.delete(_bk); }
+  });
+}
 function xhAltBio(npc, kind){
-  const d = npcDemo(npc); const id = String(d.c.identity||'').replace(/[。；;\n].*$/,'').slice(0,18); const tr = String(d.c.personality||'').split(/[，,、；;。\s]+/).filter(Boolean).slice(0,2).join('、');
-  const ageTxt = d.known ? `${d.a}岁` : '';
-  return kind==='lust' ? `${[ageTxt,id||'普通人',tr].filter(Boolean).join('｜')}｜只在夜里说真话` : `${[ageTxt,id||'普通人',tr].filter(Boolean).join('｜')}｜随便记记，别找我`;
+  const c = npcCardOf(npc); const k = kind==='lust' ? 'lust' : 'alt';
+  const saved = c && c.altBio && c.altBio[k]; if(saved) return saved;
+  if(c) xhQueueAltBio(npc);
+  return xhLocalBio(npc, k);
 }
 function xhIsLustName(name){ name = String(name||''); try{ return (getAllContactNpcNames()||[]).some(n=>xhLustOf(n)===name); }catch(e){ return false; } }
 function xhNpcOfAuthor(name){ if(xhIsAlt(name)){ return (xhNpcNames()||[]).find(x=>xhAltOf(x)===name || xhLustOf(x)===name) || ''; } return name; }
@@ -5368,7 +5420,7 @@ async function npcLustPost(force, catchup){
 }
 function xhFromHint(fromName){ if(!fromName) return ''; return (xhIsLustName(fromName) && !playerIsMinor()) ? `\n（你现在用的是你的匿名发情小号「${fromName}」，语气可以直白、撩人、带性暗示，仅限成年人之间。）` : `\n（你现在用的是匿名小号「${fromName}」，保持这个小号私下的语气，对方不一定知道你是谁。）`; }
 function xhPlayerAlt(){ const s=xhInit(); if(!s.xhsAltName){ const h=xhHash('palt'+getCurrentScriptId()+getPlayerName()); s.xhsAltName='匿名的人_'+(1000+h%9000); } return s.xhsAltName; }
-function xhIsAlt(name){ name=String(name||''); const s=socialFeedState; if(s && s.xhsAltName===name) return true; try{ if((getAllContactNpcNames()||[]).some(n=>xhAltOf(n)===name || xhLustOf(n)===name)) return true; }catch(e){} return /^(?:夜里不睡的人|慢慢来的猫|不想说话的鱼|在风里|今天也没事|把话咽回去|失眠的云|没名字的人|路过的一个人|深夜自言自语|匿名的人)_\d{4}$/.test(name); }
+function xhIsAlt(name){ name=String(name||''); const s=socialFeedState; if(s && (s.xhsAltName===name || s.wbAltName===name)) return true; try{ if((getAllContactNpcNames()||[]).some(n=>xhAltOf(n)===name || xhLustOf(n)===name)) return true; }catch(e){} return /^(?:夜里不睡的人|慢慢来的猫|不想说话的鱼|在风里|今天也没事|把话咽回去|失眠的云|没名字的人|路过的一个人|深夜自言自语|匿名的人)_\d{4}$/.test(name); }
 function xhDisp(name){ const s=socialFeedState; return (s && s.xhsMainNick && name===getPlayerName()) ? s.xhsMainNick : name; }
 const XH_ALT_TPL = [
  ['没人知道的那个我','【画面】凌晨的屏幕亮着，一杯早就凉了的水放在手边。','白天的我是另一个样子。\n在人前一直都在撑着，只有在这里，才敢承认有点累。\n\n反正没人认识我。',['匿名','树洞','深夜']],
@@ -5826,6 +5878,12 @@ const WB_IC = {
   msg:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
   me:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg>'
 };
+// 玩家的微博小号：和小红书小号是两个不同的名字，头像黑色
+function wbPlayerAlt(){ const s = socialFeedState; if(!s.wbAltName){ const pool = ['随手记','碎碎念','今天吃什么','没睡醒的猫','小声嘀咕','路过的人']; const h = xhHash('wbpalt' + getCurrentScriptId() + getPlayerName()); s.wbAltName = pool[h % pool.length] + '_' + (1000 + (h >> 3) % 9000); } return s.wbAltName; }
+function wbActing(){ const s = socialFeedState; return s && s.wbActing === 'alt' ? 'alt' : 'main'; }
+function wbActName(){ return wbActing() === 'alt' ? wbPlayerAlt() : getPlayerName(); }
+function wbIsMe(a){ const s = socialFeedState; return a === getPlayerName() || (!!s && !!s.wbAltName && a === s.wbAltName); }
+function wbSwitchAcct(k){ const s = wbInit(); s.wbActing = k; if(k === 'alt') wbPlayerAlt(); saveSocialFeedState(); renderWeiboApp(); }
 function wbInit(){
   const s = socialFeedState;
   if(!s.wbView) s.wbView = 'home';
@@ -5866,10 +5924,10 @@ function wbMake(e){
 }
 function wbSceneMedia(sc){ const d = String(sc||'').replace(/^[\[【]\s*画面\s*[\]】]\s*/,'').replace(/^\[|\]$/g,'').trim(); return d ? WBI(1,['【画面】' + d.replace(/^【画面】/,'')]) : 0; }
 function wbRealPosts(){
-  const s = wbInit(); const me = getPlayerName();
-  return (s.wbPosts||[]).filter(p=>isNpcInContacts(p.author) || p.author === me).map(p=>({
-    id:p.id, kind:'real', ref:p, author:p.author, vt: p.author===me ? '' : 'o', vip:false, device:p.device || '微博客户端',
-    timeTxt: p.at ? wbAgo(gameMin() - p.at) : (p.time || '今天'), text:p.text, media:wbSceneMedia(p.sceneDesc), likes:p.likes||0, rep:p.rep||0, cmt:p.comments||0, off: p.at ? gameMin() - p.at : 600, mine: p.author===me
+  const s = wbInit(); const me = getPlayerName(); const _isMe = a => a === me || (!!s.wbAltName && a === s.wbAltName);
+  return (s.wbPosts||[]).filter(p=>isNpcInContacts(p.author) || _isMe(p.author)).map(p=>({
+    id:p.id, kind:'real', ref:p, author:p.author, vt: _isMe(p.author) ? '' : 'o', vip:false, device:p.device || '微博客户端',
+    timeTxt: p.at ? wbAgo(gameMin() - p.at) : (p.time || '今天'), text:p.text, media:wbSceneMedia(p.sceneDesc), likes:p.likes||0, rep:p.rep||0, cmt:p.comments||0, off: p.at ? gameMin() - p.at : 600, mine: _isMe(p.author)
   }));
 }
 function wbVirtNpc(){
@@ -6004,12 +6062,12 @@ function wbInboxView(){
   return `<div class="wbx-dt"><button class="wbx-bk" onclick="wbGo('msg')">‹</button><b>${lb}</b></div><div class="wbx-scroll">${list.length ? list.map(x=>`<div class="wbx-dm">${wbAv(x.from,40)}<div class="b"><div class="n">${esc(x.from)}</div><div class="t">${esc(x.text)}</div><div class="m">${esc(x.time||'刚刚')}</div></div></div>`).join('') : '<div class="wbx-empty">还没有相关通知</div>'}</div>`;
 }
 function wbMeView(){
-  const s = wbInit(); const me = getPlayerName(); const mine = wbRealPosts().filter(p=>p.mine);
+  const s = wbInit(); const me = wbActName(); const _alt = wbActing() === 'alt'; const mine = wbRealPosts().filter(p=>p.mine && p.author === me);
   const liked = s.wbFeed.map(wbMake).filter(p=>p && wbOv(p.id).liked);
   const tab = s.wbMeTab; const tb = (k,l)=>`<button class="${tab===k?'on':''}" onclick="socialFeedState.wbMeTab='${k}';renderWeiboApp()">${l}</button>`;
   const fans = 12 + mine.reduce((t,p)=>t + (p.likes||0), 0) + s.wbNotif.length * 2;
   const list = tab === 'posts' ? mine : liked;
-  return `<div class="wbx-top"><div class="wbx-tabs" style="justify-content:flex-start"><button class="on">我的</button></div><button class="wbx-plus" onclick="wbGo('pub')">＋</button></div><div class="wbx-scroll"><div class="wbx-prof">${wbAv(me,64)}<div class="nm">${esc(me)}</div><div class="st"><div><b>${mine.length}</b>微博</div><div><b>${s.wbFollow.length + xhNpcNames().length}</b>关注</div><div><b>${wbNum(fans)}</b>粉丝</div></div></div>
+  return `<div class="wbx-top"><div class="wbx-tabs" style="justify-content:flex-start"><button class="on">我的</button></div><button class="wbx-plus" onclick="wbGo('pub')">＋</button></div><div class="wbx-scroll"><div style="display:flex;gap:8px;justify-content:center;margin:10px 0 2px"><button class="wbx-fol" style="${_alt?'':'background:#ff8200;color:#fff;border-color:#ff8200'}" onclick="wbSwitchAcct('main')">主号</button><button class="wbx-fol" style="${_alt?'background:#ff8200;color:#fff;border-color:#ff8200':''}" onclick="wbSwitchAcct('alt')">小号</button></div><div class="wbx-prof">${wbAv(me,64)}<div class="nm">${esc(me)}${_alt?' <em style="font-size:11px;color:#8a8a8a;font-style:normal">小号</em>':''}</div><div class="st"><div><b>${mine.length}</b>微博</div><div><b>${s.wbFollow.length + xhNpcNames().length}</b>关注</div><div><b>${wbNum(fans)}</b>粉丝</div></div></div>
   <div class="wbx-tabs wbx-mtabs">${tb('posts','微博')}${tb('liked','赞过')}</div>${list.length ? list.map(p=>wbCard(p)).join('') : `<div class="wbx-empty">${tab==='posts' ? '还没有发过微博<br>点右上角 ＋ 说点什么吧' : '还没有点过赞'}</div>`}</div>`;
 }
 function wbProfileView(){
@@ -6028,11 +6086,11 @@ function wbProfileView(){
 }
 function wbRememberTop(){ const s = wbInit(); if(s.wbView === 'home'){ const sc = document.getElementById('wbxScroll'); if(sc) window._wbTop = sc.scrollTop; } }
 function wbOpenProfile(name){
-  const s = wbInit(); if(!name) return; if(name === getPlayerName()){ wbGo('me'); return; }
+  const s = wbInit(); if(!name) return; if(wbIsMe(name)){ if(name !== getPlayerName() && wbActing() !== 'alt') wbInit().wbActing = 'alt'; else if(name === getPlayerName() && wbActing() === 'alt') wbInit().wbActing = 'main'; wbGo('me'); return; }
   wbRememberTop(); s.wbProfFrom = s.wbView === 'prof' ? (s.wbProfFrom || 'home') : s.wbView; s.wbProfName = name; s.wbView = 'prof'; saveSocialFeedState(); wbLastView = ''; renderWeiboApp();
 }
 function wbPubView(){
-  return `<div class="wbx-dt"><button class="wbx-bk" onclick="wbGo('home')">‹</button><b>发微博</b><button class="wbx-send" onclick="publishWeiboPost()">发送</button></div><div class="wbx-scroll" style="padding:12px 14px"><textarea id="wbPubText" class="wbx-ta" placeholder="分享新鲜事…（可用 #话题# ）" autocomplete="off" data-lpignore="true"></textarea><div class="field" style="margin-top:10px"><label>配图（用文字描述画面，可不填）</label><input id="wbPubScene" autocomplete="off" data-lpignore="true" placeholder="例如：窗外的雨和一杯冒热气的咖啡"></div></div>`;
+  return `<div class="wbx-dt"><button class="wbx-bk" onclick="wbGo('home')">‹</button><b>发微博</b><button class="wbx-send" onclick="publishWeiboPost()">发送</button></div><div class="wbx-scroll" style="padding:12px 14px"><div class="field" style="margin-bottom:10px"><label>发布账号</label><select id="wbPubAcct"><option value="main" ${wbActing()==='main'?'selected':''}>主号（${esc(getPlayerName())}）</option><option value="alt" ${wbActing()==='alt'?'selected':''}>小号（${esc(wbPlayerAlt())}·黑色头像）</option></select></div><textarea id="wbPubText" class="wbx-ta" placeholder="分享新鲜事…（可用 #话题# ）" autocomplete="off" data-lpignore="true"></textarea><div class="field" style="margin-top:10px"><label>配图（用文字描述画面，可不填）</label><input id="wbPubScene" autocomplete="off" data-lpignore="true" placeholder="例如：窗外的雨和一杯冒热气的咖啡"></div></div>`;
 }
 function wbNav(){
   const s = wbInit(); const v = s.wbView; const unread = s.wbNotif.filter(x=>!x.read).length;
@@ -6063,11 +6121,11 @@ function wbToggleFollow(name){ const s = wbInit(); const i = s.wbFollow.indexOf(
 function wbToggleLike(id){ const p = wbFind(id); if(!p) return; const ov = wbOv(id); ov.liked = !ov.liked; if(ov.liked) recordSocialToMainStory(`在微博点赞了「${p.author}」的一条微博。`); saveSocialFeedState(); renderWeiboApp(); }
 function wbRepost(id){ const p = wbFind(id); if(!p) return; const ov = wbOv(id); if(ov.reposted){ toast('已经转发过了'); return; } ov.reposted = true; if(p.kind === 'real') p.ref.rep = (p.ref.rep||0) + 1; recordSocialToMainStory(`在微博转发了「${p.author}」的微博。`); toast('已转发'); saveSocialFeedState(); renderWeiboApp(); }
 async function wbSubmitComment(id){
-  const inp = document.getElementById('wbCmtInp'); const txt = (inp?.value || '').trim(); if(!txt) return; const p = wbFind(id); if(!p) return; const me = getPlayerName();
+  const inp = document.getElementById('wbCmtInp'); const txt = (inp?.value || '').trim(); if(!txt) return; const p = wbFind(id); if(!p) return; const me = wbActName();
   if(p.kind === 'real'){
     const r = p.ref; r.comments = (r.comments||0) + 1; r.commentsList = r.commentsList || []; r.commentsList.push({from:me, text:txt});
     recordSocialToMainStory(`在微博评论了「${r.author}」：「${txt}」。`); saveSocialFeedState(); renderWeiboApp();
-    if(r.author === me){
+    if(wbIsMe(r.author)){
       const _ns = (typeof xhNpcNames==='function' ? xhNpcNames() : []); if(_ns.length){ const _n = _ns[(r.commentsList.length - 1) % _ns.length]; await generateContactNpcCommentReply(_n, '微博', 'comment', '（在你关注的人——也就是玩家自己发的这条微博下面）' + txt, r.commentsList); saveSocialFeedState(); if(activeApp === '微博' && document.getElementById('appPage').classList.contains('active')) renderWeiboApp(); }
     } else if(isNpcInContacts(r.author)){ await generateContactNpcCommentReply(r.author, '微博', 'comment', txt, r.commentsList); saveSocialFeedState(); if(activeApp === '微博' && document.getElementById('appPage').classList.contains('active')) renderWeiboApp(); }
   } else {
@@ -6078,7 +6136,7 @@ async function wbSubmitComment(id){
 function publishWeiboPost(){
   const txt = (document.getElementById('wbPubText')?.value || '').trim(); if(!txt){ toast('写点什么吧'); return; }
   const scene = (document.getElementById('wbPubScene')?.value || '').trim(); const s = wbInit(); const colors = ['#2d3548','#3a2d3e','#263d3b','#3d3228'];
-  const p = { id:'wb_' + Date.now(), author:getPlayerName(), time:'刚刚', at:gameMin(), device:'微博客户端', text:txt, solidColor:colors[Math.floor(Math.random()*colors.length)], sceneDesc:scene ? '【画面】' + scene : '', imageUrl:'', statusText:'', likes:0, rep:0, comments:0, commentsList:[] };
+  const _acct = document.getElementById('wbPubAcct')?.value === 'alt' ? 'alt' : 'main'; s.wbActing = _acct; const p = { id:'wb_' + Date.now(), author:(_acct === 'alt' ? wbPlayerAlt() : getPlayerName()), time:'刚刚', at:gameMin(), device:'微博客户端', text:txt, solidColor:colors[Math.floor(Math.random()*colors.length)], sceneDesc:scene ? '【画面】' + scene : '', imageUrl:'', statusText:'', likes:0, rep:0, comments:0, commentsList:[] };
   s.wbPosts.unshift(p); recordSocialToMainStory(`在微博发布了动态：「${txt.slice(0,60)}」。`);
   s.wbView = 'me'; s.wbMeTab = 'posts'; saveSocialFeedState(); wbLastView = ''; renderWeiboApp(); toast('已发布微博'); wbSimNotifs(p);
 }
@@ -8560,6 +8618,74 @@ function toggleNcmLike(){
   ncmToggleLikeCore();
   if(activeApp==='网易云音乐' && ncmActiveTab==='liked') renderNcmTab();
 }
+
+// ================= 网易云：迷你播放器收成侧边图标 + 分享歌曲给微信好友 =================
+let _ncmMiniTimer = null;
+function ncmMiniOpen(open){
+  const el = document.getElementById('ncmMiniBar'); if(!el) return;
+  el.classList.toggle('open', !!open);
+  clearTimeout(_ncmMiniTimer);
+  if(open) _ncmMiniTimer = setTimeout(()=>el.classList.remove('open'), 7000);   // 不操作 7 秒自动收起，免得挡住对话
+}
+(function(){ const a = ncmAudio(); const sync = ()=>{ const el = document.getElementById('ncmMiniBar'); if(el) el.classList.toggle('playing', !a.paused && !a.ended); };
+  a.addEventListener('play', sync); a.addEventListener('pause', sync); a.addEventListener('ended', sync); })();
+const _ncmLyricCache = {};
+function ncmParseLrc(txt){
+  const out = [];
+  String(txt||'').split(/\r?\n/).forEach(line=>{
+    const tags = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+    const text = line.replace(/\[[^\]]*\]/g,'').trim();
+    if(!tags.length || !text) return;
+    if(/^(作词|作曲|编曲|制作人|混音|母带|录音|监制|出品|演唱|词|曲)\s*[:：]/.test(text)) return;
+    tags.forEach(t=>out.push({t:Number(t[1])*60+Number(t[2])+(t[3]?Number('0.'+t[3]):0), text}));
+  });
+  return out.sort((a,b)=>a.t-b.t);
+}
+async function ncmGetLyrics(track){
+  const id = track.lyric_id || track.id; if(!id) return [];
+  if(_ncmLyricCache[id]) return _ncmLyricCache[id];
+  try{
+    const data = await ncmFetchJson(ncmApiUrl({types:'lyric', source:'netease', id:String(id)}));
+    const lines = ncmParseLrc((data && (data.lyric || data.lrc?.lyric || data.data?.lyric)) || '');
+    if(lines.length) _ncmLyricCache[id] = lines;
+    return lines;
+  }catch(e){ console.warn('歌词获取失败', e); return []; }
+}
+function ncmSongReplyRule(song){
+  return `\n【场景：玩家刚在微信里给你分享了一首歌《${song.title}》- ${song.artist}${song.note?'，并说「'+song.note+'」':''}】\n` +
+    (song.lyric ? `这首歌的歌词（节选）：\n${String(song.lyric).slice(0,700)}${song.lyricNow?'\n玩家分享时正好听到的几句：'+song.lyricNow:''}\n请结合歌词里具体的意象或某一句，按你的性格、以及你和玩家现在的关系来回应：可以被某句触动、联想到你们之间的事、调侃、害羞或追问；引用歌词原句最多一句。回完可以顺势抛出一个小问题，让这个话题能继续聊下去。不要大段复述歌词。`
+      : `没有取到这首歌的歌词。请只根据歌名、歌手和你对这首歌的了解自然回应，不要编造歌词原文；也可以问玩家为什么分享这首。`);
+}
+function ncmShareOpen(){
+  if(!ncmCurrentTrack){ toast('先放一首歌再分享'); return; }
+  const friends = (wxState.unlockedFriends||[]).filter(n=>isCurrentScriptNpc(n, getCurrentScriptId()) && !isNpcDeleted(n));
+  if(!friends.length){ toast('当前剧本还没有微信好友'); return; }
+  const t = ncmCurrentTrack;
+  openModal(`<b>分享给微信好友</b><div class="small" style="margin:4px 0 10px">《${esc(t.title)}》· ${esc(t.artist)}</div>
+    <div class="field"><label>想对 TA 说的话（可不填）</label><input id="ncmShareNote" placeholder="比如：突然想到你" autocomplete="off" data-lpignore="true"></div>
+    <div style="max-height:260px;overflow-y:auto;margin:8px 0">${friends.map(n=>`<button class="secondary" style="width:100%;margin-bottom:6px;text-align:left" onclick="ncmShareSend(decAttr('${encAttr(n)}'))">${esc(n)}</button>`).join('')}</div>
+    <button class="secondary" onclick="closeModal()">取消</button>`);
+}
+async function ncmShareSend(peer){
+  const t = ncmCurrentTrack; if(!t || !peer) return;
+  const note = (document.getElementById('ncmShareNote')?.value || '').trim().slice(0,60);
+  openModal(`<b>正在分享…</b><div class="small" style="margin-top:6px">取歌词并发给「${esc(peer)}」</div>`);
+  const lines = await ncmGetLyrics(t);
+  let lyric = '', lyricNow = '';
+  if(lines.length){
+    const cur = ncmAudio().currentTime || 0; let idx = 0; lines.forEach((l,i)=>{ if(l.t <= cur) idx = i; });
+    lyricNow = lines.slice(Math.max(0, idx-1), idx+3).map(l=>l.text).join(' / ');
+    let acc = ''; for(const l of lines){ if((acc + l.text).length > 700) break; acc += l.text + '\n'; } lyric = acc.trim();
+  }
+  wxState.chats[peer] = wxState.chats[peer] || [];
+  wxState.chats[peer].push({ id:'msg_'+Date.now(), sender:'me', type:'song', title:t.title, artist:t.artist, songId:t.id||'', lyric, lyricNow, note, text:`[分享音乐] 《${t.title}》- ${t.artist}`, time:'刚刚' });
+  if(note) wxState.chats[peer].push({ id:'msg_'+(Date.now()+1), sender:'me', type:'text', text:note, time:'刚刚' });
+  recordSocialToMainStory(`在微信上把歌曲《${t.title}》（${t.artist}）分享给了「${peer}」。`);
+  saveWxState();
+  openModal(`<b>已分享给「${esc(peer)}」</b><div class="small" style="margin:6px 0 12px">${lines.length?'已带上歌词，TA 正在看':'没取到歌词，TA 会按歌名回应'}…回复会出现在微信里。</div>
+    <div class="row"><button class="primary" style="flex:1" onclick="closeModal();wxState.activePeer=decAttr('${encAttr(peer)}');wxState.tab='chat';openApp('微信')">去微信看看</button><button class="secondary" onclick="closeModal()">继续听歌</button></div>`);
+  triggerWxNpcReply(peer, '', { song:{ title:t.title, artist:t.artist, lyric, lyricNow, note } });
+}
 function openNcmPlayerModal(){
   if(!ncmCurrentTrack){toast('当前没有正在试听的歌曲');return;}
   openModal(`<b>♫ 正在试听</b><div class="small" style="margin:6px 0 12px">${esc(ncmCurrentTrack.title)} · ${esc(ncmCurrentTrack.artist)}</div><div class="row"><button class="primary" style="flex:1" onclick="toggleNcmPlay();closeModal()">播放 / 暂停</button><button class="secondary" onclick="ncmAudio().pause();ncmPlaying=false;document.getElementById('ncmMiniPlayBtn').textContent='▶';document.getElementById('ncmMiniBar').classList.remove('show');closeModal()">关闭播放条</button></div>`);
@@ -8785,7 +8911,7 @@ function renderNcmPlayer(){
   const owner=ncmPlayerOwner?`聆听者：${esc(ncmPlayerOwner)}`:'在线播放';
   const duration=Number.isFinite(ncmAudio().duration)?ncmAudio().duration:0;
   const current=ncmAudio().currentTime||0;
-  return `<div class="card glass ncm-player-card"><div class="ncm-player-cover">♫</div><h3 style="margin:0 0 5px">${esc(t.title)}</h3><div class="small">${esc(t.artist)} · ${owner}</div><input class="ncm-progress" type="range" min="0" max="${Math.max(duration,1)}" step="1" value="${Math.min(current,duration||0)}" oninput="ncmSeek(this.value)"><div class="row between small"><span>${ncmFormatTime(current)}</span><span>${ncmFormatTime(duration)}</span></div><div class="ncm-player-controls"><button class="secondary" onclick="ncmToggleLikeCurrent()">${ncmIsCurrentLiked()?'♥':'♡'}</button><button class="secondary" onclick="ncmPlayPreviousNpc()">|◀</button><button class="primary main-play" onclick="toggleNcmPlay()">${ncmPlaying?'Ⅱ':'▶'}</button><button class="secondary" onclick="ncmPlayNextNpc()">▶|</button><button class="secondary" onclick="ncmSetTab('library')">☷</button></div></div>`;
+  return `<div class="card glass ncm-player-card"><div class="ncm-player-cover">♫</div><h3 style="margin:0 0 5px">${esc(t.title)}</h3><div class="small">${esc(t.artist)} · ${owner}</div><input class="ncm-progress" type="range" min="0" max="${Math.max(duration,1)}" step="1" value="${Math.min(current,duration||0)}" oninput="ncmSeek(this.value)"><div class="row between small"><span>${ncmFormatTime(current)}</span><span>${ncmFormatTime(duration)}</span></div><div class="ncm-player-controls"><button class="secondary" onclick="ncmToggleLikeCurrent()">${ncmIsCurrentLiked()?'♥':'♡'}</button><button class="secondary" onclick="ncmPlayPreviousNpc()">|◀</button><button class="primary main-play" onclick="toggleNcmPlay()">${ncmPlaying?'Ⅱ':'▶'}</button><button class="secondary" onclick="ncmPlayNextNpc()">▶|</button><button class="secondary" onclick="ncmSetTab('library')">☷</button></div><div class="row" style="margin-top:12px"><button class="secondary" style="flex:1" onclick="ncmShareOpen()">💬 分享给微信好友</button></div></div>`;
 }
 function ncmFormatTime(v){v=Math.max(0,Math.floor(Number(v)||0));return `${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`;}
 function ncmSeek(v){const a=ncmAudio();if(Number.isFinite(a.duration))a.currentTime=Math.min(Number(v),a.duration);}
@@ -8795,6 +8921,9 @@ async function ncmPlayRelativeNpc(offset){if(ncmQueueActive){ncmQueueStep(offset
 function ncmPlayPreviousNpc(){ncmPlayRelativeNpc(-1);}function ncmPlayNextNpc(){ncmPlayRelativeNpc(1);}
 function renderNcmTab(){
   const box=document.getElementById('appContent');if(!box)return;
+  // 只有真的停在网易云页面时才画；歌曲播放结束、榜单刷新等后台回调在别的 App 里触发时一律不动界面
+  if(activeApp!=='网易云音乐' || !document.getElementById('appPage')?.classList.contains('active')) return;
+  try{ updateBackBar(); }catch(e){}
   const content=ncmActiveTab==='home'?renderNcmHome():ncmActiveTab==='search'?renderNcmSearch():ncmActiveTab==='library'?renderNcmLibrary():ncmActiveTab==='liked'?renderNcmLiked():ncmActiveTab==='connect'?renderNcmConnect():renderNcmPlayer();
   box.innerHTML=ncmTabBar()+content;
   if(ncmActiveTab==='search'&&ncmSearchResults.length)renderNcmSongResults();
