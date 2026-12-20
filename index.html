@@ -6620,7 +6620,6 @@ function saveScriptSnapshot(scriptId, reason='自动存档'){
   const snap = buildSnapshotObj(sid, reason); if(!snap) return;
   scriptSavesMap[sid] = snap;
   persistScriptSaves();
-  if(/^第 \d+ 回合自动存档|初始存档|初始化存档/.test(reason)) { try{ cpAdd(sid, reason, false, snap); }catch(e){} }
 }
 
 // ===== 多存档点：每个剧本最多 10 个时间点（存在 IndexedDB，容量大；每回合自动留一个，手动存档不会被自动挤掉） =====
@@ -6630,31 +6629,31 @@ let _cpDb = null, _cpMem = {};
   try{
     const r = indexedDB.open('mw_saves_v1', 1);
     r.onupgradeneeded = ()=>{ r.result.createObjectStore('cp'); };
-    r.onsuccess = ()=>{ _cpDb = r.result; try{ const rq = _cpDb.transaction('cp','readonly').objectStore('cp').openCursor(); rq.onsuccess = ()=>{ const c = rq.result; if(c){ if(!_cpMem[c.key] || !_cpMem[c.key].length) _cpMem[c.key] = c.value; c.continue(); } }; }catch(e){} };
+    r.onsuccess = ()=>{ _cpDb = r.result; try{ const rq = _cpDb.transaction('cp','readonly').objectStore('cp').openCursor(); rq.onsuccess = ()=>{ const c = rq.result; if(c){ if(!_cpMem[c.key] || !_cpMem[c.key].length){ const keep = (c.value||[]).filter(x=>x.manual); _cpMem[c.key] = keep; if(keep.length !== (c.value||[]).length) cpPersist(c.key); } c.continue(); } }; }catch(e){} };
   }catch(e){}
 })();
 function cpPersist(sid){ if(!_cpDb) return; try{ _cpDb.transaction('cp','readwrite').objectStore('cp').put(_cpMem[sid]||[], sid); }catch(e){} }
 function cpList(sid){ return _cpMem[sid] || []; }
 function cpAdd(sid, reason, manual, snapIn){
-  const snap = snapIn ? JSON.parse(JSON.stringify(snapIn)) : buildSnapshotObj(sid, reason); if(!snap) return null;
-  snap.reason = reason; snap.cpId = 'cp' + Date.now() + Math.floor(Math.random()*1000); snap.manual = !!manual;
   const arr = _cpMem[sid] = _cpMem[sid] || [];
-  if(!manual && arr[0] && !arr[0].manual && arr[0].turn === snap.turn) arr.shift();   // 同一回合的自动点只留最新一个
-  arr.unshift(snap);
-  while(arr.length > CP_MAX){ let k = -1; for(let i=arr.length-1;i>=0;i--){ if(!arr[i].manual){ k = i; break; } } arr.splice(k >= 0 ? k : arr.length-1, 1); }
-  cpPersist(sid); return snap;
+  if(arr.length >= CP_MAX) return null;
+  const snap = snapIn ? JSON.parse(JSON.stringify(snapIn)) : buildSnapshotObj(sid, reason); if(!snap) return null;
+  snap.reason = reason; snap.cpId = 'cp' + Date.now() + Math.floor(Math.random()*1000); snap.manual = true;
+  arr.unshift(snap); cpPersist(sid); return snap;
 }
 function cpDelete(sid, cpId){ _cpMem[sid] = cpList(sid).filter(x=>x.cpId!==cpId); cpPersist(sid); openSaveManagerModal(); }
 function cpNewManual(){
   const sid = activeScript?.id; if(!sid) return;
+  if(cpList(sid).length >= CP_MAX){ toast('存档点已满 10 个，请先删除一个再存'); return; }
   const note = prompt('给这个存档点起个名字（可留空）：', '') ; if(note === null) return;
-  cpAdd(sid, note.trim() ? '手动：' + note.trim().slice(0,20) : '手动存档', true);
+  cpAdd(sid, note.trim() ? note.trim().slice(0,20) : '手动存档', true);
   saveScriptSnapshot(sid, '手动存档'); openSaveManagerModal(); toast('已新建存档点');
 }
 function cpRestore(sid, cpId){
   const cp = cpList(sid).find(x=>x.cpId===cpId); if(!cp) return;
-  if(!confirm(`回到「第 ${cp.turn} 回合 · ${cp.savedAt}」？\n（读取前会先自动把当前进度另存成一个存档点，不会丢）`)) return;
-  if(activeScript?.id === sid){ try{ cpAdd(sid, '读取前的备份', true); }catch(e){} }
+  const _full = cpList(sid).length >= CP_MAX;
+  if(!confirm(`回到「第 ${cp.turn} 回合 · ${cp.savedAt}」？\n${_full ? '（存档点已满，读取前不会自动备份当前进度，当前未保存的进度会丢失）' : '（读取前会先自动把当前进度另存成一个存档点，不会丢）'}`)) return;
+  if(activeScript?.id === sid && !_full){ try{ cpAdd(sid, '读取前的备份', true); }catch(e){} }
   scriptSavesMap[sid] = JSON.parse(JSON.stringify({...cp, reason:'读取存档点'})); delete scriptSavesMap[sid].cpId; delete scriptSavesMap[sid].manual;
   persistScriptSaves(); closeModal(); enterScript(sid, false); toast('已回到所选存档点');
 }
@@ -6678,26 +6677,19 @@ function updateSaveStatusBar(){
 }
 
 function openSaveManagerModal(){
-  const all = getAllScripts();
-  const rows = all.map(s=>{
-    const snap = scriptSavesMap[s.id];
-    const isCur = activeScript?.id === s.id;
-    const cps = cpList(s.id);
-    const cpRows = cps.map(c=>`<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid rgba(255,255,255,.07)">
-        <div style="flex:1;min-width:0"><div style="font-size:12.5px"><b>第 ${c.turn} 回合</b> ${c.manual?'<span class="pill" style="font-size:10px;padding:1px 6px">手动</span>':''}</div><div class="small" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.savedAt)} · ${esc(String(c.reason||'').replace(/^第 \d+ 回合自动存档$/,'自动'))}</div></div>
-        <button class="mini-btn" onclick="cpRestore('${s.id}','${c.cpId}')">读取</button>
-        <button class="mini-btn" onclick="if(confirm('删除这个存档点？'))cpDelete('${s.id}','${c.cpId}')">删</button></div>`).join('');
-    return `<div class="card" style="margin-bottom:10px;padding:10px 12px">
-      <div class="row between" style="align-items:flex-start;gap:8px">
-        <div style="flex:1;min-width:0"><b>${esc(s.name)} ${isCur?'<span class="badge-ready">当前</span>':''}</b>
-        <div class="small">${snap ? `最新进度：${esc(snap.savedAt)} · 第 ${snap.turn} 回合` : '暂无历史存档'}</div></div>
-        <div class="row" style="flex-shrink:0">${snap ? `<button class="mini-btn" onclick="restoreSaveAndEnter('${s.id}')">读最新</button>` : ''}${isCur ? `<button class="mini-btn" onclick="cpNewManual()">＋存档点</button>` : ''}</div>
-      </div>
-      <div class="small" style="margin-top:6px;opacity:.85">存档点 ${cps.length}/${CP_MAX}${cps.length ? '（每回合自动留一个，满了挤掉最旧的自动点；手动的不会被挤掉）' : '（玩一回合就会出现）'}</div>
-      ${cpRows}
-    </div>`;
-  }).join('');
-  openModal(`<b>💾 剧本独立存档管理</b><div class="small" style="margin:4px 0 10px">每个剧本最多 10 个存档点，可回到任意一个时间点；读取前会自动备份当前进度。</div>${rows}<button class="secondary" style="width:100%;margin-top:4px" onclick="closeModal()">关闭</button>`);
+  const sc = activeScript; if(!sc){ openModal(`<b>💾 存档管理</b><div class="small" style="margin:8px 0">还没有进入任何剧本。</div><button class="secondary" style="width:100%" onclick="closeModal()">关闭</button>`); return; }
+  const snap = scriptSavesMap[sc.id]; const cps = cpList(sc.id);
+  const cpRows = cps.map(c=>`<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)">
+      <div style="flex:1;min-width:0"><div style="font-size:13px"><b>${esc(String(c.reason||'手动存档').replace(/^手动：/,''))}</b></div><div class="small" style="font-size:11px">第 ${c.turn} 回合 · ${esc(c.savedAt)}</div></div>
+      <button class="mini-btn" onclick="cpRestore('${sc.id}','${c.cpId}')">读取</button>
+      <button class="mini-btn" onclick="if(confirm('删除这个存档点？'))cpDelete('${sc.id}','${c.cpId}')">删</button></div>`).join('');
+  openModal(`<b>💾 《${esc(sc.name)}》的存档</b><div class="small" style="margin:4px 0 10px">你想什么时候存，就点「＋新建存档点」。最多 10 个，满了要先删一个；读取前会自动备份当前进度（有空位时）。</div>
+    <div class="card" style="padding:10px 12px;margin-bottom:10px">
+      <div class="row between" style="align-items:center;gap:8px"><div style="min-width:0"><b>自动进度</b><div class="small" style="font-size:11px">${snap ? `${esc(snap.savedAt)} · 第 ${snap.turn} 回合` : '暂无'}</div></div>${snap ? `<button class="mini-btn" onclick="restoreSaveAndEnter('${sc.id}')">读取</button>` : ''}</div>
+    </div>
+    <div class="row between" style="align-items:center;margin:2px 0 4px"><b style="font-size:13px">我的存档点 ${cps.length}/${CP_MAX}</b><button class="primary" style="padding:6px 12px;font-size:12px" onclick="cpNewManual()">＋ 新建存档点</button></div>
+    ${cpRows || '<div class="small" style="padding:10px 0;opacity:.8">还没有存档点。到想留的节点，点上面的按钮存一个。</div>'}
+    <button class="secondary" style="width:100%;margin-top:10px" onclick="closeModal()">关闭</button>`);
 }
 
 function restoreSaveAndEnter(scriptId){
