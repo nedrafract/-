@@ -7173,14 +7173,14 @@ async function imgToJpegDataUrl(src, max){
 async function imgGenerate(prompt, opts){
   opts = opts || {}; if(!imgConfigured()) throw new Error('还没配置生图：到 设置 → 生图配置 里填写');
   const model = imgConfig.model, steps = imgConfig.steps; const full = [String(prompt||'').trim(), opts.noStyle ? '' : imgConfig.style].filter(Boolean).join(', ').slice(0, 2000);
-  const body = { prompt: full, model, steps }; if(!imgNoModelDims(model)){ body.width = opts.w || imgConfig.size; body.height = opts.h || imgConfig.size; }
+  const body = { prompt: full, model, steps }; const _seed = Math.floor(Math.random()*4294967295); const _sd = /flux|stable-diffusion|dreamshaper|lightning/i.test(String(model)); if(_sd) body.seed = _seed; if(!imgNoModelDims(model)){ body.width = opts.w || imgConfig.size; body.height = opts.h || imgConfig.size; }
   const ac = new AbortController(); const tm = setTimeout(()=>ac.abort(), 90000); let r;
   try{
     if(imgConfig.mode === 'worker'){
       const h = { 'Content-Type':'application/json' }; if(imgConfig.workerToken) h['Authorization'] = 'Bearer ' + imgConfig.workerToken;
       r = await fetch(imgConfig.workerUrl, { method:'POST', headers:h, body: JSON.stringify(body), signal: ac.signal });
     }else{
-      const b2 = { prompt: full, steps }; if(body.width){ b2.width = body.width; b2.height = body.height; }
+      const b2 = { prompt: full, steps }; if(_sd) b2.seed = _seed; if(body.width){ b2.width = body.width; b2.height = body.height; }
       r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(imgConfig.accountId)}/ai/run/${model}`, { method:'POST', headers:{ 'Authorization':'Bearer ' + imgConfig.apiToken, 'Content-Type':'application/json' }, body: JSON.stringify(b2), signal: ac.signal });
     }
   }catch(e){
@@ -7295,6 +7295,33 @@ function postDesc(kind, id){
   return String(d||'').trim();   // 只用「画面描述」，不再掺入标题/正文，避免图片跟着文案走
 }
 const _pgBusy = {};
+const IMG_STYLES = ['手机随手拍，略带噪点','胶片质感，暖色颗粒','夜晚室内台灯暖光','清晨自然窗光','闪光灯直拍，复古感','俯拍桌面平铺','逆光剪影','镜子前的随手自拍（不露脸）','街头抓拍','近距离特写细节','阴天冷调','黄昏侧光'];
+function _pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function postSourceText(kind, id){
+  if(kind === 'xh'){ const n = xhFindNote(id); return n ? { text: `标题：${n.title||''}\n正文：${String(n.body||'').slice(0,300)}`, scene: String(n.scene||'').replace(/^【画面】/,''), who: n.author||'' } : null; }
+  const p = wbFindAny(id); if(!p) return null; const m = p.media; const d = (m && m[0]!=='v' && m[2]) ? m[2].join('；') : (m && m[3]) || '';
+  return { text: `正文：${String(p.text||'').slice(0,300)}`, scene: String(d).replace(/【画面】/g,''), who: p.author||'' };
+}
+const IMG_CONCEPT_RULE = '要求：画面必须和这条文案的情绪、内容贴合（哪怕是孤独、暧昧、想念、碎碎念，也要用对应的画面表达，例如夜里的床头灯、凌乱的被角、窗外的路灯、握着手机的手、杯子、衣角、背影、光影）；人物不要露脸、不要裸露，含蓄有氛围；不要出现文字。';
+async function postConcept(kind, id){
+  const src = postSourceText(kind, id); if(!src) return '';
+  const fallback = src.scene;
+  if(!apiConfigured) return fallback;
+  try{
+    const r = await callLLM([{role:'user', content:`${src.text}\n原画面参考：${src.scene}\n拍摄风格：${_pick(IMG_STYLES)}\n\n请为这条帖子构思【一张】配图的画面描述。${IMG_CONCEPT_RULE}不要照抄原画面参考，要换一个主体和构图。只输出一句中文画面描述（40字内），包含主体、场景、光线、拍摄风格。`}], '你是社交平台的摄影师兼图片编辑，只输出一句画面描述。', {temperature:0.95, maxTokens:140, timeoutMs:25000, logType:'配图构思'});
+    const v = String(r||'').split('\n')[0].replace(/^["“「]|["”」]$/g,'').trim().slice(0,90); return v || fallback;
+  }catch(e){ return fallback; }
+}
+const _cellMem = {};
+async function cellConcepts(p, n){
+  const src = postSourceText('wb', p.id); const fb = Array.from({length:n}).map((_,i)=>cellDesc(p,i));
+  if(!src || !apiConfigured) return fb;
+  try{
+    const r = await callLLM([{role:'user', content:`${src.text}\n原画面参考：${src.scene}\n\n这条微博有 ${n} 张配图。请为每张图写一句不同的画面描述：主体、场景、景别、光线、拍摄风格都要互不相同，但都与文案相关，像真人随手发的一组照片。${IMG_CONCEPT_RULE}\n只输出 JSON 数组，共 ${n} 个字符串，每个 40 字内。`}], '你是社交平台的摄影师兼图片编辑，只输出 JSON 数组。', {temperature:0.95, maxTokens:900, timeoutMs:40000, logType:'配图构思'});
+    const m = String(r||'').match(/\[[\s\S]*\]/); const arr = m ? JSON.parse(m[0]) : [];
+    return fb.map((f,i)=> (typeof arr[i]==='string' && arr[i].trim()) ? arr[i].trim().slice(0,90) : f);
+  }catch(e){ return fb; }
+}
 const CELL_ANGLES = ['特写镜头','远景','侧面视角','俯拍','局部细节','背影','近景半身','环境全景','低角度仰拍'];
 function cellDesc(p, i){
   const m = p.media; const d = (m && m[2] && m[2].length) ? m[2] : ['【画面】']; const base = String(d[i % d.length]||'').replace(/^【画面】/,'').trim();
@@ -7304,7 +7331,7 @@ function cellDesc(p, i){
 function postApplyCell(id, i, u){
   const el = document.querySelector(`#wbp_${id} .wbx-t[data-i="${i}"]`); if(el){ el.classList.add('has-img'); el.style.background = `url(${u}) center/cover`; }
 }
-async function _genCell(p, i){ const pr = await imgBuildPrompt(cellDesc(p,i), 'photo'); const u = await imgGenerate(pr, {max:560}); imgCacheSet(postImgKey(p.id)+'#'+i, u); postApplyCell(p.id, i, u); return u; }
+async function _genCell(p, i){ const _d = (_cellMem[p.id] && _cellMem[p.id][i]) || cellDesc(p,i); const pr = await imgBuildPrompt(_d, 'photo'); const u = await imgGenerate(pr, {max:560}); imgCacheSet(postImgKey(p.id)+'#'+i, u); postApplyCell(p.id, i, u); return u; }
 async function postGenCell(id, i){
   if(_pgBusy[id]) return; const p = wbFindAny(id); if(!p) return;
   if(playerIsMinor()){ toast('当前剧本不支持生成'); return; }
@@ -7318,6 +7345,7 @@ async function postGenCells(id){
   if(!imgConfigured()){ toast('先到 设置 → 生图配置 里填好 Cloudflare'); return; }
   _pgBusy[id] = 1; const btn = document.querySelector(`#wbp_${id} .wbx-gen button`); let ok = 0, bad = '';
   try{
+    if(btn) btn.textContent = '🎨 正在构思每张图…'; _cellMem[id] = await cellConcepts(p, n);
     for(let i=0;i<n;i++){
       if(btn) btn.textContent = `🎨 生成中 ${i+1}/${n}…`;
       try{ await _genCell(p, i); ok++; }catch(e){ bad = String(e.message||e).slice(0,80); if(/超时|timeout|abort/i.test(bad)) continue; if(!ok && i >= 1) break; }
@@ -7328,9 +7356,9 @@ async function postGenCells(id){
 async function postGenImage(kind, id){
   if(_pgBusy[id]) return; if(playerIsMinor()){ toast('当前剧本不支持生成'); return; }
   if(!imgConfigured()){ toast('先到 设置 → 生图配置 里填好 Cloudflare'); return; }
-  const desc = postDesc(kind, id); if(!desc){ toast('这条帖子没有可用的画面描述'); return; }
-  _pgBusy[id] = 1; toast('正在生成图片…（约 10~30 秒）');
-  try{ const p = await imgBuildPrompt(desc, 'photo'); const u = await imgGenerate(p, {max:560}); imgCacheSet(postImgKey(id), u); postApplyImg(kind, id, u); toast('生成完成'); }
+  const desc0 = postDesc(kind, id); if(!desc0 && !postSourceText(kind, id)){ toast('这条帖子没有可用的画面描述'); return; }
+  _pgBusy[id] = 1; toast('正在构思画面并生成…（约 15~40 秒）');
+  try{ const desc = (await postConcept(kind, id)) || desc0; if(!desc) throw new Error('这条帖子没有可用的画面描述'); const p = await imgBuildPrompt(desc, 'photo'); const u = await imgGenerate(p, {max:560}); imgCacheSet(postImgKey(id), u); postApplyImg(kind, id, u); toast('生成完成'); }
   catch(e){ toast(String(e.message||e).slice(0,120)); } finally { delete _pgBusy[id]; }
 }
 function postApplyImg(kind, id, u){
