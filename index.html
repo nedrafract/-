@@ -2502,7 +2502,7 @@ async function generateNpcProfileViaAI(sc, name){
   const src = npcSourceExcerpt(String(sc.sourceText || sc.world || ''), name, 6000);
   const _rf = getNpcRelationFacts(name, sc, me);
   const sys = `你是互动剧本的角色档案设计师。剧本《${sc.name}》，玩家名「${me}」，本剧本全部角色：${roster.join('、')}。${_rf ? '\n【原文明确写明的该角色与玩家的关系（relationToYou 必须据此填写，不得改成别的）】\n' + _rf : ''}
-只依据【设定原文】为「${name}」建立档案；原文没写的细节可合理补全，但不得与原文冲突，也不得出现名单之外有名有姓的人物。严格输出纯 JSON：
+只依据【设定原文】为「${name}」建立档案；原文没写的细节可合理补全，但不得与原文冲突，也不得出现名单之外有名有姓的人物。严格区分人物：只能写属于「${name}」本人的特征和经历，不得把名单里其他人的外貌（如疤痕、纹身）、经历、关系写到他身上；外貌若原文没写，只写年龄、身高体型、穿着气质这类概括描述，不要编造疤痕、纹身、胎记等显著特征；提到别的角色时，必须是原文里明确与他有关的人。严格输出纯 JSON：
 {"gender":"","age":"","identity":"","personality":"性格","speechStyle":"说话方式（口头禅、句子长短、称呼玩家的方式、标点和emoji习惯）","appearance":"外貌","relationToYou":"和玩家的关系","intro":"简介/经历","relationStatus":"一句话关系状态","stats":[{"key":"favor","label":"好感度","value":0到100的随机整数,"up":"上升规则","down":"下降规则","thresholds":[{"at":数值,"dir":"up或down","text":"数值达到后主线中发生的具体事件，用「${name}」「${me}」称呼，只涉及名单内人物"}]}]}
 stats 必须依次包含 5 项通用数值：favor(好感度)、trust(信任度)、care(在意度)、guard(警惕心)、lust(性欲值：该角色自身的欲望强弱，是角色自己的特质，与对谁无关、不随和玩家的关系改变，只依据其性格设定；阈值事件不要写成针对某个人，只写含蓄的表现)，再加 1-3 项贴合该角色与剧本的专属数值（key 用 x1、x2…，label 如“占有欲”“对某某的怀疑”）。每项 value 随机且符合当前关系，每项至少 2 个阈值事件（含 up 和合适的 down）。
 【设定原文】
@@ -3346,6 +3346,19 @@ function recordSocialToMainStory(summaryText){
   }
 }
 
+function buildNpcCanonSheet(names){
+  try{
+    const sid = getCurrentScriptId(); const lastPresent = [...storyHistory].reverse().find(m=>Array.isArray(m.present))?.present || [];
+    const order = [...new Set([...lastPresent, ...names])].slice(0,14);
+    const lines = order.map(n=>{
+      const c = characterCards.find(x=>x.scriptId===sid && x.name===n); if(!c) return '';
+      const parts = [c.gender, c.age, c.identity ? '身份：'+String(c.identity).slice(0,40) : '', c.appearance ? '外貌：'+String(c.appearance).slice(0,140) : ''].filter(Boolean);
+      return parts.length > 1 ? `- ${n}：${parts.join('；')}` : '';
+    }).filter(Boolean);
+    if(!lines.length) return '';
+    return `【角色档案（外貌/身份的唯一依据，描写时必须严格照此，不得把A的特征安到B身上）】\n${lines.join('\n')}\n外貌铁律：只能使用档案里写明的外貌特征；档案没写的，不要新增疤痕、纹身、胎记、残疾等显著特征；每个人的特征只属于他自己；角色嘴里只能提到名单内、且与TA真实有关的人，不要把别人的经历说成他的。`;
+  }catch(e){ return ''; }
+}
 function crossPlatformChats(npc){
   const out = [];
   const tail = (arr, mine, txt)=> (arr||[]).slice(-4).map(m=>`${mine(m)?'玩家':'你'}：${String(txt(m)||'').replace(/\n+/g,' ').slice(0,60)}`).join(' / ');
@@ -8392,6 +8405,7 @@ async function sendStoryTurn(){
 ${sc.world || ''}
 【当前剧组已加好友角色】
 ${(worldState.relations||[]).filter(r=>!isJunkNpcName(r?.name)).map(r=>{ const _h = npcRelHint(r.name); return `- ${r.name}（${r.label}，好感度 ${r.affinity}%）：${r.note||''}${_h ? '｜与玩家的关系：' + _h : ''}`; }).join('\n')}
+${buildNpcCanonSheet(_rosterAll)}
 【本剧本全部角色名单（仅限这些人有名有姓地登场）】
 ${_rosterAll.join('、') || '（以世界观原文中出现的人物为准）'}
 【尚未加玩家微信的剧本角色（只有他们可以发好友申请）】
