@@ -8563,7 +8563,13 @@ function renderStory(){
     </div>`;
 
   const box = document.getElementById('storyChatBox');
-  if(box) box.scrollTop = box.scrollHeight;
+  if(box){
+    // 最新一条是 AI 回复时：停在这条回复的开头，让读者自己往下翻；其余情况（刚发出自己的行动、生成中）仍到底部
+    const _last = storyHistory[storyHistory.length-1]; const _bubs = box.querySelectorAll('.bubble');
+    const _lb = _bubs[_bubs.length-1];
+    if(_last && _last.role !== 'user' && _lb && !isSendingStory){ box.scrollTop = 0; box.scrollTop += _lb.getBoundingClientRect().top - box.getBoundingClientRect().top - 6; }
+    else box.scrollTop = box.scrollHeight;
+  }
 }
 
 function closeStoryMenu(){ const el=document.getElementById('storyMenuPop'); if(el) el.classList.remove('show'); }
