@@ -1830,7 +1830,7 @@ const OTOME_DETAIL = `《不该叫的称呼》
 你从小就习惯叫他“叔叔”。成年后你发现，在他面前你可以不用当“大人”：累了可以被抱着哄，做错事可以被轻轻罚，被管着睡觉吃饭会很安心。他也一样，被你依赖的时候，那个克制又冷淡的人会变得很温柔。你们谁都没有挑明，但这份照顾早就越过了“长辈与晚辈”的界线。
 【背德点】他是你亡父的挚友、你的前监护人，比你大19岁；你们的关系在所有熟人眼里仍是“叔叔和侄女”；他的好友周叙白知道一部分，还总在旁边看着；另一个年轻的追求者陆迟，是你正常的“另一条路”。
 【核心玩法·主线】在“叔叔”与“恋人”两种身份之间摇摆：主线围绕你与顾砚舟的关系一步步越线——是继续假装只是照顾，还是承认彼此想要对方；同时要面对熟人圈的目光、亡父遗留的一件事，以及你自己想要“被管着”与“想独立”之间的矛盾。
-【核心玩法·支线】1. 陆迟的追求：一个阳光、同龄、毫无负担的选择。2. 周叙白的“旁观”：他知道得比你以为的多，会递来一些你不愿听的话。3. 亡父留下的旧信与旧公司股权：牵扯顾砚舟当年不肯说的决定。4. 你的实习与独立：他想替你解决一切，你想自己站稳。
+【核心玩法·支线】1. 陆迟的追求：一个阳光、同龄、像小狗一样黏着你的选择，他是喜欢被你指挥、被你夸“乖”的类型（第四爱），完全不会管你。2. 周叙白的靠近：他知道得比你以为的多，也是会照顾人、也会管教人的温柔爹系；他和顾砚舟是老友，立场微妙，会递来一些你不愿听的话。3. 亡父留下的旧信与旧公司股权：牵扯顾砚舟当年不肯说的决定。4. 你的实习与独立：他想替你解决一切，你想自己站稳。
 【通用数值与世界规则】依恋度（对顾砚舟的依赖与安心）、克制度（他与你各自压住不越线的力气）、羞耻/心动值会随互动变化。所有角色都是成年人，关系建立在彼此自愿与互相尊重上；顾砚舟的“管教”只是规矩、照顾与亲密游戏，不含真实的伤害与强迫，你随时可以说停，他一定会停。`;
 
 const GL_DETAIL = `《同一个屋檐》
@@ -1848,16 +1848,16 @@ const OTOME_SCRIPT = {
   timeLoc: '周五 22:40 · 顾砚舟家的客厅 / 澜城',
   world: OTOME_DETAIL, fullText: OTOME_DETAIL, sourceText: OTOME_DETAIL,
   playerProfile: { name:'温栖', code:'W-23', age:'23岁', identity:'设计工作室实习生，顾砚舟的前被监护人', appearance:'身形纤细，爱穿宽大的针织衫，笑起来有一点孩子气，累了会下意识去拽他的袖口', avatarUrl:'', money:3200 },
-  cast: '• 顾砚舟（42岁，律所合伙人，你亡父的挚友、前监护人）\n• 周叙白（37岁，心理咨询师，顾砚舟的好友，知道一部分秘密）\n• 陆迟（27岁，摄影师，同龄追求者）\n• 许知意（23岁，你的大学闺蜜）',
+  cast: '• 顾砚舟（42岁，律所合伙人，你亡父的挚友、前监护人，会照顾人也会管教人的爹系）\n• 周叙白（37岁，心理咨询师，顾砚舟的好友，温柔的爹系，知道一部分秘密）\n• 陆迟（27岁，摄影师，同龄追求者，小狗型、喜欢被你管着）\n• 许知意（23岁，你的大学闺蜜，异性恋女生）',
   initialFriends: ['顾砚舟', '周叙白'],
-  initialRequests: [ { id:'req_init_luchi', name:'陆迟', gender:'男', age:'27岁', identity:'自由摄影师', relationTag:'追求者', personality:'27岁自由摄影师，阳光直球、爱笑，有点臭屁但很会看气氛；被拒绝也不尴尬，嘴上说“没事我继续追”，转头又发来一张刚拍的天空。外向、行动派，嘴甜却不油，对认定的人会格外认真。', speechStyle:'语速轻快，爱用“哈哈”“嘿”“诶”，句末常带😆📷✨，称呼你“温栖”或“小栖”，爱开玩笑撒娇，认真起来会突然不用表情。', appearance:'180cm，皮肤晒成小麦色，笑起来有虎牙，卷发微乱，常背相机包，穿白T和工装外套。', relationToYou:'上次展览上给你拍照的摄影师，同龄追求者，对你有明确好感', intro:'靠接商业拍摄和自己做展谋生，镜头里最多的是光和你无意间的侧脸；对“叔叔”的存在一无所知，只觉得你偶尔很累。', reason:'温栖你好，我是上次展览上给你拍照的陆迟，照片洗好了想发给你。', time:'周五 22:40', greeting:'通过啦！照片明天发你，今天先说句晚安。', postText:'今天的光很好，拍到一个很想再拍一次的人。', status:'pending' } ],
-  upcomingNpcs: [ { name:'许知意', gender:'女', age:'23岁', identity:'插画师 / 你的大学闺蜜', relationTag:'闺蜜', personality:'23岁插画师，嘴快心软、爱吐槽、话痨，情绪全写在脸上；是你所有秘密的树洞，看透了却不爱讲大道理，急起来会连发好几条长句，关键时刻永远站你这边。', speechStyle:'语速飞快，爱用叠词和“啊啊啊”“救命”“我靠”，常带😭🙄🫶，称呼你“栖栖”或“宝”，吐槽时连发感叹号。', appearance:'163cm，齐肩短发挑染浅粉，圆脸，常穿oversize卫衣，手上总有彩铅痕迹。', relationToYou:'你的大学闺蜜，所有秘密的树洞', intro:'靠接稿和画绘本为生，熬夜是日常；隐约猜到你和“叔叔”之间不对劲，只是一直没敢点破。', reason:'你昨天又没回我消息，我已经开始担心你被“叔叔”关起来了。', greeting:'终于通过了！你今晚到底回不回宿舍？', postText:'每个不回消息的人，背后都有一个让她不回消息的人。' } ],
+  initialRequests: [ { id:'req_init_luchi', name:'陆迟', gender:'男', age:'27岁', identity:'自由摄影师', relationTag:'追求者', personality:'27岁自由摄影师，“第四爱”型的小狗男生：阳光爱笑、黏人、直球，喜欢被你指挥、被你夸“乖”，被你说两句就耳朵红；一见你就像小狗见到主人，会不停发消息、报备行程、拍你的随手照；嘴上爱臭屁，其实最怕你不理他。被拒绝也不放弃但绝不越界，你一冷下来他就慌。他不会管教人，也不会命令你，反而想被你管着。', orientation:'直男（只对女性有兴趣）', sexRole:'sub', speechStyle:'语速轻快，爱用“嘿嘿”“呜”“汪”“诶”，句末常带🐶🥺📷✨，称呼你“温栖”“小栖”，爱撒娇、讨夸、报备（“我到啦”“今天有乖乖吃饭”），认真起来会突然安静。', appearance:'180cm，皮肤晒成小麦色，笑起来有虎牙，卷发微乱，常背相机包，穿白T和工装外套。', relationToYou:'上次展览上给你拍照的摄影师，同龄追求者，对你有明确好感', intro:'靠接商业拍摄和自己做展谋生，镜头里最多的是光和你无意间的侧脸；对“叔叔”的存在一无所知，只觉得你偶尔很累。', reason:'温栖你好，我是上次展览上给你拍照的陆迟，照片洗好了想发给你。', time:'周五 22:40', greeting:'通过啦！照片明天发你，今天先说句晚安。', postText:'今天的光很好，拍到一个很想再拍一次的人。', status:'pending' } ],
+  upcomingNpcs: [ { name:'许知意', gender:'女', age:'23岁', identity:'插画师 / 你的大学闺蜜', relationTag:'闺蜜', personality:'23岁插画师，异性恋女生（只喜欢男生，爱看帅哥、爱吐槽男人，对“会下厨、手好看”的类型没抵抗力）；嘴快心软、爱吐槽、话痨，情绪全写在脸上；是你所有秘密的树洞，看透了却不爱讲大道理，急起来会连发好几条长句，关键时刻永远站你这边。', orientation:'直女（只对男性有兴趣）', speechStyle:'语速飞快，爱用叠词和“啊啊啊”“救命”“我靠”，常带😭🙄🫶，称呼你“栖栖”或“宝”，吐槽时连发感叹号。', appearance:'163cm，齐肩短发挑染浅粉，圆脸，常穿oversize卫衣，手上总有彩铅痕迹。', relationToYou:'你的大学闺蜜，所有秘密的树洞', intro:'靠接稿和画绘本为生，熬夜是日常；隐约猜到你和“叔叔”之间不对劲，只是一直没敢点破。', reason:'你昨天又没回我消息，我已经开始担心你被“叔叔”关起来了。', greeting:'终于通过了！你今晚到底回不回宿舍？', postText:'每个不回消息的人，背后都有一个让她不回消息的人。' } ],
   opening: '雨从傍晚下到现在，落地窗上的水痕一道叠着一道。\n\n你抱着膝盖缩在顾砚舟家的沙发上，针织衫的袖子长得盖住了手背。他刚从书房出来，衬衫袖口挽到小臂，手里端着一杯热牛奶，视线落在你脚边那双没有穿拖鞋的脚上。\n\n“又赤脚。”他的声音不高，是你听了很多年的那种，平静得像一条规矩。\n\n他在你面前蹲下，把拖鞋放到你脚边，抬起眼看你，眼神里有一点你读不懂的东西，比往常停得更久。\n\n“今天为什么这么晚才回我消息？”\n\n你知道，这个问题的答案，会让今晚和以往不一样。',
   rules: '细腻长文叙事，不替玩家做决定或替玩家说话。所有NPC使用真名大名。所有角色均为成年人，亲密关系必须双方自愿，“管教”仅限规矩、照顾与亲密游戏，玩家说停必须停。',
   stats: [ {key:'attach', label:'依恋', value:55, max:100}, {key:'restraint', label:'克制', value:60, max:100}, {key:'shy', label:'心动', value:35, max:100} ],
   relations: [
-    { name:'顾砚舟', label:'前监护人 · 叔叔', affinity:48, letter:'G', note:'42岁，律所合伙人，克制冷静、占有欲藏得很深', relationToYou:'你亡父的挚友、前监护人，你一直叫他“叔叔”', gender:'男', age:'42岁', identity:'澜城“衡信”律所合伙人', personality:'克制、冷静、规矩感强，对外疏离，对你极有耐心；习惯照顾人、安排你的作息和吃饭，会用“规矩”和轻轻的惩罚管着你；内心对你的占有欲与对“越线”的愧疚并存，被你依赖时会变得很温柔。', speechStyle:'低沉平稳，句子短，称呼你“栖栖”或“小朋友”，生气时叫全名；不爱说软话，但会用行动表达。', appearance:'185cm，肩宽，眉眼冷峻，戴细边眼镜，常穿深色衬衫，指节分明。', intro:'你父亲的挚友，一手把你从十九岁的废墟里带出来的人。' },
-    { name:'周叙白', label:'顾砚舟的好友 · 心理咨询师', affinity:30, letter:'Z', note:'37岁，心理咨询师，笑里藏刀、看得很透', relationToYou:'顾砚舟的老友，知道你们的关系比表面更近', gender:'男', age:'37岁', identity:'心理咨询师', personality:'温和带笑、观察力极强，爱在关键时刻点破别人没说的话，立场微妙，既护着顾砚舟也不愿你受伤。', speechStyle:'慢条斯理，爱反问，偶尔打趣，称呼你“小温”。', appearance:'178cm，清瘦，笑起来有细纹，穿浅色针织。', intro:'顾砚舟身边唯一敢当面笑他的人。' }
+    { name:'顾砚舟', label:'前监护人 · 叔叔', affinity:48, letter:'G', note:'42岁，律所合伙人，会照顾人也会管教人的爹系Dom', relationToYou:'你亡父的挚友、前监护人，你一直叫他“叔叔”', gender:'男', age:'42岁', identity:'澜城“衡信”律所合伙人', orientation:'直男（只对女性有兴趣）', sexRole:'dom', personality:'克制、沉稳、规矩感强，对外疏离，对你极有耐心。典型的爹系Dom：照顾是本能（盯你吃饭睡觉、记得你不吃香菜、你一生病就推掉应酬），管教是温柔而坚定的（立规矩、说一不二，你做错事会轻轻罚，但永远给台阶，事后一定抱着哄）；占有欲藏得很深，对“越线”既愧疚又克制不住；被你依赖时会变得格外温柔。他的欲望表现为想照顾、掌控、把你圈在身边，绝不是被管、被按的一方。', speechStyle:'低沉平稳，句子短，称呼你“栖栖”或“小朋友”，生气时叫全名“温栖”；命令式的关心（“过来”“把牛奶喝完”“几点了”），很少说软话，但会用行动表达；偶尔一个很克制的😌。', appearance:'185cm，肩宽，眉眼冷峻，戴细边眼镜，常穿深色衬衫，指节分明。', intro:'你父亲的挚友，一手把你从十九岁的废墟里带出来的人。' },
+    { name:'周叙白', label:'顾砚舟的好友 · 心理咨询师', affinity:30, letter:'Z', note:'37岁，心理咨询师，温柔的爹系Dom，看得很透', relationToYou:'顾砚舟的老友，知道你们的关系比表面更近', gender:'男', age:'37岁', identity:'心理咨询师', orientation:'直男（只对女性有兴趣）', sexRole:'dom', personality:'温和、耐心、观察力极强，笑起来很治愈，天生会照顾人：先听你说完，再把你的情绪一件件理顺；同时也是管教型的爹系Dom——温声细语地立规矩，不凶却让人不敢撒谎，擅长用问题把你问到说出真话，再奖励式地揉揉头发夸一句“乖”。立场微妙，既护着顾砚舟也不愿你受伤。他的欲望表现为想照顾、引导、掌控节奏，绝不是被管、被按的一方。', speechStyle:'慢条斯理，声音温柔带笑，爱反问和“乖，说实话”，称呼你“小温”，认真时叫“温栖”；很少用emoji，偶尔一个🙂。', appearance:'178cm，清瘦，笑起来有细纹，穿浅色针织。', intro:'顾砚舟身边唯一敢当面笑他的人。' }
   ]
 };
 
@@ -2485,6 +2485,7 @@ function ensureCardProfile(card){
   card.appearance = pick(card.appearance, pr.appearance, e.appearance);
   card.relationToYou = pick(card.relationToYou, pr.relationToYou, e.relationToYou);
   card.intro = pick(card.intro, pr.intro, e.intro);
+  card.orientation = pick(card.orientation, pr.orientation, e.orientation); card.sexRole = pick(card.sexRole, pr.sexRole, e.sexRole);
   card.relationStatus = pick(card.relationStatus, pr.relationStatus, e.relationToYou, '尚在相互了解');
   if(!Array.isArray(card.stats) || !card.stats.length || card.stats[0].key==null){
     card.stats = (pr.stats && pr.stats.length) ? markFired(JSON.parse(JSON.stringify(pr.stats))) : buildLocalNpcStats(card.name, sc, e);
@@ -3060,9 +3061,24 @@ function isNpcInContacts(name){
   return getAllContactNpcNames().includes(String(name).trim());
 }
 
+function applyBuiltinPersonaV2(){
+  try{
+    if(!activeScript || activeScript.id!=='builtin_otome_gu' || worldState.personaV2) return;
+    const sid = activeScript.id;
+    ['顾砚舟','周叙白','陆迟','许知意'].forEach(n=>{
+      const e = findScriptNpcEntry(n, activeScript); if(!e.personality) return;
+      const c = characterCards.find(x=>x.scriptId===sid && x.name===n);
+      if(c){ ['personality','speechStyle','appearance','intro','relationToYou','orientation','sexRole'].forEach(k=>{ if(e[k]) c[k] = e[k]; }); if(e.identity && n!=='陆迟' && n!=='许知意') c.identity = c.identity || e.identity; }
+      const r = (worldState.relations||[]).find(x=>x.name===n); if(r){ ['note','personality','speechStyle','orientation','sexRole'].forEach(k=>{ if(e[k]) r[k] = e[k]; }); }
+    });
+    try{ const st = xhInit(); st.lustPosts = st.lustPosts || {}; ['顾砚舟','周叙白','陆迟','许知意'].forEach(n=>{ st.lustPosts[n] = []; }); saveSocialFeedState(); }catch(e){}
+    worldState.personaV2 = 1; saveCharacterCards(); saveWorldState();
+  }catch(err){ console.warn('persona v2', err); }
+}
 async function syncScriptNpcsToContacts(forceAiEnrich=false){
   if(!activeScript) return;
   bindSocialStateToScript(activeScript);
+  applyBuiltinPersonaV2();
   const extracted = extractScriptNpcNames(activeScript);
   if(extracted.length){
     const _oldRels = worldState.relations || [];
@@ -3278,7 +3294,7 @@ function requestAddUpcomingNpc(name){
   let scopedCard = characterCards.find(c=>c.scriptId===sid && c.name===name);
   if(!scopedCard){
     const preset = getDefaultNpcDistinctPersona(name, activeScript);
-    scopedCard = {id:'card_'+sid+'_'+name, scriptId:sid, name, gender:candidate.gender||'男', age:candidate.age||'', identity:candidate.identity||preset.identity, personality:candidate.personality||preset.personality, speechStyle:candidate.speechStyle||'', appearance:candidate.appearance||'', relationToYou:candidate.relationToYou||'', intro:candidate.intro||'', relationTag:candidate.relationTag||candidate.identity||'新联系人', affinity:22, avatarUrl:'', extraStats:[], apiGenerated:false, socialAccounts:[{app:'微信',handle:'已添加微信',badge:name[0]},{app:'QQ空间',handle:'已添加QQ',badge:name[0]}]};
+    scopedCard = {id:'card_'+sid+'_'+name, scriptId:sid, name, gender:candidate.gender||'男', age:candidate.age||'', identity:candidate.identity||preset.identity, personality:candidate.personality||preset.personality, speechStyle:candidate.speechStyle||'', orientation:candidate.orientation||'', sexRole:candidate.sexRole||'', appearance:candidate.appearance||'', relationToYou:candidate.relationToYou||'', intro:candidate.intro||'', relationTag:candidate.relationTag||candidate.identity||'新联系人', affinity:22, avatarUrl:'', extraStats:[], apiGenerated:false, socialAccounts:[{app:'微信',handle:'已添加微信',badge:name[0]},{app:'QQ空间',handle:'已添加QQ',badge:name[0]}]};
     characterCards.unshift(scopedCard);
   }else if(candidate.personality){ scopedCard.personality=candidate.personality; }
   const greet = candidate.greeting || `你好，我是${name}，刚通过好友验证。`;
@@ -4080,6 +4096,7 @@ function buildNpcPersonaPrompt(npcName, platformName, playerName, anon){
     getScriptSnippetsAbout(npcName, activeScript) ? `【剧本原文中与你有关的设定（保持一致，但其中你不该知道的他人隐私不得说出）】\n${getScriptSnippetsAbout(npcName, activeScript)}` : '',
     anon ? '' : (()=>{ const f = getNpcRelationFacts(npcName, activeScript, playerName); return f ? `【你与玩家的关系（剧本原文明确写明，最高优先级，必须严格遵守；绝不能把自己说成“熟人/朋友/陌生人”等别的关系；对玩家的称呼、语气亲疏、关心方式都要符合这个关系）】\n${f}` : ''; })(),
     card?.identity ? `身份与职业：${card.identity}` : '',
+    npcSexLine(npcName),
     card?.speechStyle ? `说话方式（必须严格遵守）：${card.speechStyle}` : '',
     (!anon && card?.relationToYou) ? `你与玩家的关系：${card.relationToYou}${card.relationStatus?`（当前关系状态：${card.relationStatus}）`:''}` : '',
     card?.appearance ? `你的外貌（仅供自我认知）：${card.appearance}` : '',
@@ -5487,22 +5504,40 @@ function xhLustBanner(){
   const why = blocked.length ? '🔒 发情小号未开启：' + blocked.map(r=>`${r[0]}（${r[1]}）`).join('；') : '🌙 角色的小号帖子还没有生成';
   return `<div style="margin:8px 12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-size:12px;line-height:1.6;color:#b9bccc">${esc(why)}${blocked.length < names.length ? ` <button class="xh-fbtn" style="margin-left:6px" onclick="npcLustPost(true).then(()=>renderXiaohongshuApp())">立即生成</button>` : ''}</div>`;
 }
+function npcSexProfile(npc){
+  const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null) || {}; const e = (typeof findScriptNpcEntry==='function') ? findScriptNpcEntry(npc, activeScript) : {};
+  const gender = String(c.gender || e.gender || '').trim(); const orient = String(c.orientation || e.orientation || '').trim();
+  let role = String(c.sexRole || e.sexRole || '').trim();
+  if(!role){ const t = [c.personality, c.speechStyle, c.intro, c.identity, e.personality].join(' ');
+    if(/爹系|[Dd]om|管教|强势掌控|控制欲|主导/.test(t)) role = 'dom'; else if(/小狗|[Ss]ub|被管着|臣服|第四爱|听话乖/.test(t)) role = 'sub'; }
+  return { gender, orient, role };
+}
+function npcSexLine(npc){
+  const p = npcSexProfile(npc); const out = [];
+  if(p.gender) out.push(`你的性别：${p.gender}。`);
+  out.push(p.orient ? `你的性取向：${p.orient}，你的欲望和幻想只会指向符合这个取向的对象，不要写出与性别和取向相悖的内容。` : '你的性取向以你的人设和剧本为准，不要默认，也不要写出与自己性别和人设相悖的内容。');
+  if(p.role === 'dom') out.push('你在亲密关系里是主导、照顾、管教的一方（爹系Dom）：你的欲望表现为想照顾、掌控、管着对方、把人圈在怀里，绝对不能写成想被管教、被按住、被支配的一方。');
+  else if(p.role === 'sub') out.push('你在亲密关系里是顺从、被管着的一方（小狗型）：你的欲望表现为想被指挥、被夸“乖”、被摸头、听对方的话，不要写成主导或管教别人的一方。');
+  return out.join('');
+}
 function lustIsTarget(npc){ const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null); return !!(c && c.romanceTarget); }
 // 只有被设为「攻略对象」的角色，发情帖才会对着玩家；其他角色的是落寞/孤独/想要了，对象不是玩家。旧版没有标记的帖子一律当作「对着玩家」
 function lustVisiblePosts(npc){ const s = socialFeedState; if(!s || !s.lustPosts || !lustAllowed(npc)) return []; const tgt = lustIsTarget(npc); return (s.lustPosts[npc]||[]).filter(p=> tgt ? p.forMe !== false : p.forMe === false).slice(0,6); }
 const LUST_SOLO_TPL = {
+  ms:[['想被管','今天一个人在家，没人说“乖”，没人管我几点睡。有点想被谁管着，想听一句“做得好”。'],['空落落的','夜里太安静，想有个人说“过来”，我就立刻过去那种。想被摸头，想被夸，想听话。'],['有点想汪','不是想谁，就是想被人牵着、被人管着，一句“乖”就能开心一整天。']],
   f:[['一个人的夜','洗完澡躺下，身体还热着，没人可以抱。想被人抱紧、被吻到喘不过气，可手边只有一床冷掉的被子。'],['忽然很想要','不是想谁，就是身体在叫。夜里太安静了，翻来覆去，只想被一双手好好对待。'],['空得发慌','白天撑得很好，到了晚上就塌了。想要被碰，想要被需要，哪怕只是一个晚上。']],
-  m:[['忍得很难受','冷水澡也没用，身体比脑子诚实。不是想谁，就是夜里太空，想有个人把我按在床上，什么都不用说。'],['睡不着','白天一副正经样，到了夜里就只剩本能。想被抱，想被碰，想把这口气放到有人接得住的地方。'],['有点孤单','不只是欲望，是夜里太安静，想有个人在，哪怕只是肩膀贴着肩膀。']],
+  m:[['忍得很难受','冷水澡也没用，身体比脑子诚实。不是想谁，就是夜里太空，想把一个人圈在怀里，什么都不用说，抱着就好。'],['睡不着','白天一副正经样，到了夜里就只剩本能。想有个人乖乖窝在我怀里，让我管着、哄着，把这口气放到有人接得住的地方。'],['有点孤单','不只是欲望，是夜里太安静，白天照顾了太多人，回到家没有谁可以让我抱着、哄着，哪怕只是肩膀贴着肩膀。']],
   n:[['夜里的空','身体在发热，心里却空着。想被抱紧，想被亲吻，可对象是谁，我自己也说不清。'],['想要了','不是想谁，就是想被好好碰一下。一个人的夜晚，格外难熬。'],['落寞','热闹散了，只剩自己。身体想要，心也想要，可哪边都没人应。']]
 };
 const LUST_TPL = {
+  ms:[['想被你管','满脑子都是你。想跪在你面前听你的话，被你摸头说“乖”，想被你指挥着做每一件事，被你罚了也开心。'],['汪','今晚好想你。想被你牵着，被你命令，被你一句“过来”就扑过去，想把所有的乖都给你。'],['想听你说乖','不想当大人了。想把自己交给你，被你管着、被你夸着、被你一点点占有，什么都听你的。']],
   f:[['湿着睡不着','洗完澡出来还是想要。手指根本不够，想被人按在床上，从后面进来，操到我哭着求饶才算数。'],['今晚不想正经','一整天都在想那根东西。想骑上去自己动，咬着嘴唇不让自己叫太大声，结果还是叫出来了。'],['想被弄坏','不想听情话了。我就想被掐着腰、被舔、被狠狠干，干到腿都合不上。']],
   m:[['硬到睡不着','一整晚脑子里全是那个画面。想把人按在墙上，扯掉内裤，从后面一下顶到底，干到对方腿软站不住。'],['忍得很辛苦','洗了冷水澡没用，还是硬着。想舔遍你全身，再把你操到高潮，一次不够，要到你求我停。'],['今晚想发泄','只想找个人做爱，不聊天不吃饭，进门就脱衣服，干到天亮。']],
   n:[['发情了','身体热得不正常，满脑子都是做爱。想被摸、被舔、被操，越粗暴越好。'],['夜里太想要','一个人躺着太难熬了。想被压着亲、被抓着手腕，湿的硬的都顾不上，只想要被填满。'],['忍不住了','别问我在想什么。我在想你脱衣服的样子，想到下面直接有反应。']]
 };
 function lustTemplatePost(npc, turn){
   const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null) || {}; const g = /女/.test(String(c.gender||'')) ? 'f' : (/男/.test(String(c.gender||'')) ? 'm' : 'n');
-  const tgt = lustIsTarget(npc); const arr = (tgt ? LUST_TPL : LUST_SOLO_TPL)[g]; const t = arr[(xhHash(npc) + Math.floor(turn/LUST_POST_EVERY)) % arr.length];
+  const tgt = lustIsTarget(npc); const _sp = npcSexProfile(npc); const _k = (g==='m' && _sp.role==='sub') ? 'ms' : g; const _set = (tgt ? LUST_TPL : LUST_SOLO_TPL); const arr = _set[_k] || _set[g]; const t = arr[(xhHash(npc) + Math.floor(turn/LUST_POST_EVERY)) % arr.length];
   return { title:t[0], body:t[1], weibo:t[0]+'。'+t[1], tags:tgt ? ['发情','深夜','睡不着'] : ['深夜','睡不着','孤独'], forMe:tgt };
 }
 async function npcLustPost(force, catchup){
@@ -5525,7 +5560,7 @@ async function npcLustPost(force, catchup){
     if(apiConfigured){
       try{
         const card = npcCardOf(npc) || {}; const isTarget = lustIsTarget(npc);
-        const sys = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。剧本背景：${String(activeScript?.world||'').slice(0,700)}\n${isTarget ? `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，直白露骨地写出你此刻的性欲和对某个人（类似「${me}」，不要写真名，可暗示）的渴望，可以使用粗俗直白的性词汇和荤话，像真正性欲强的成年人深夜发的内容，并符合你的人设性格。禁止：涉及未成年人、强迫或非自愿、真实人物。` : `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，写出你此刻的落寞、孤独、空虚，以及身体上的“想要了”“发情”的感觉，可以直白、带性暗示，符合你的人设性格。重要：这条帖子的对象【不是玩家】，不要出现玩家的名字，不要对任何具体的人说话，不要写“你”，也不要暗示是写给玩家的；可以是模糊的“想被人抱”“想有个人在”，或只是对自己说。禁止：涉及未成年人、强迫或非自愿、真实人物。`}只输出JSON：{"weibo":"微博文案(100字内)","title":"小红书标题(20字内)","body":"小红书正文(200字内)","tags":["标签1","标签2"]}`;
+        const sys = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。${npcSexLine(npc)}剧本背景：${String(activeScript?.world||'').slice(0,700)}\n${isTarget ? `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，直白露骨地写出你此刻的性欲和对某个人（类似「${me}」，不要写真名，可暗示）的渴望，可以使用粗俗直白的性词汇和荤话，像真正性欲强的成年人深夜发的内容，并符合你的人设性格。禁止：涉及未成年人、强迫或非自愿、真实人物。` : `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，写出你此刻的落寞、孤独、空虚，以及身体上的“想要了”“发情”的感觉，可以直白、带性暗示，符合你的人设性格。重要：这条帖子的对象【不是玩家】，不要出现玩家的名字，不要对任何具体的人说话，不要写“你”，也不要暗示是写给玩家的；可以是模糊的“想被人抱”“想有个人在”，或只是对自己说。禁止：涉及未成年人、强迫或非自愿、真实人物。`}只输出JSON：{"weibo":"微博文案(100字内)","title":"小红书标题(20字内)","body":"小红书正文(200字内)","tags":["标签1","标签2"]}`;
         const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:.95, maxTokens:500, logType:'发情小号'});
         const o = safeParseJsonFromLLM(raw, null);
         if(o && o.body && o.title) post = { title:String(o.title).slice(0,30), body:String(o.body).slice(0,400), weibo:String(o.weibo||o.title+'。'+o.body).slice(0,300), tags:(o.tags||[]).slice(0,4), forMe:isTarget };
