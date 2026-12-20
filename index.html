@@ -8956,23 +8956,38 @@ function renderNcmLiked(){
 let ncmActiveTab='home';
 let ncmPlayerOwner='';
 // —— 角色「正在听」：从网易云热歌榜前 50 首里随机抽取、随机分配（每个角色一首，尽量不重复；每周重新抽一次）——
-const NCM_CHART_ID='3778678'; // 云音乐热歌榜
-const NCM_CHART_KEY='mw_ncm_chart_v1';
+const NCM_CHART_IDS={zh:['4395559','3778678'], en:['2809513713','2809577409']}; // 华语金曲榜(备:热歌榜) / 欧美热歌榜(备:欧美新歌榜)
+const NCM_CHART_KEY='mw_ncm_chart_v2';
+const NCM_BUILTIN_EN=[{title:'Shape of You',artist:'Ed Sheeran'},{title:'Perfect',artist:'Ed Sheeran'},{title:'Thinking Out Loud',artist:'Ed Sheeran'},{title:'Photograph',artist:'Ed Sheeran'},{title:'Blinding Lights',artist:'The Weeknd'},{title:'Starboy',artist:'The Weeknd'},{title:'Save Your Tears',artist:'The Weeknd'},{title:'Someone Like You',artist:'Adele'},{title:'Rolling in the Deep',artist:'Adele'},{title:'Hello',artist:'Adele'},{title:'Easy On Me',artist:'Adele'},{title:'Love Story',artist:'Taylor Swift'},{title:'Blank Space',artist:'Taylor Swift'},{title:'Shake It Off',artist:'Taylor Swift'},{title:'Anti-Hero',artist:'Taylor Swift'},{title:'cardigan',artist:'Taylor Swift'},{title:'bad guy',artist:'Billie Eilish'},{title:'Ocean Eyes',artist:'Billie Eilish'},{title:'lovely',artist:'Billie Eilish'},{title:'Happier',artist:'Marshmello'},{title:'Memories',artist:'Maroon 5'},{title:'Sugar',artist:'Maroon 5'},{title:'Girls Like You',artist:'Maroon 5'},{title:'Counting Stars',artist:'OneRepublic'},{title:'Let Her Go',artist:'Passenger'},{title:'Believer',artist:'Imagine Dragons'},{title:'Thunder',artist:'Imagine Dragons'},{title:'Demons',artist:'Imagine Dragons'},{title:'Closer',artist:'The Chainsmokers'},{title:'Something Just Like This',artist:'The Chainsmokers'},{title:'See You Again',artist:'Wiz Khalifa'},{title:'Despacito',artist:'Luis Fonsi'},{title:'Dance Monkey',artist:'Tones and I'},{title:'Levitating',artist:'Dua Lipa'},{title:"Don't Start Now",artist:'Dua Lipa'},{title:'New Rules',artist:'Dua Lipa'},{title:'Stay',artist:'The Kid LAROI'},{title:'As It Was',artist:'Harry Styles'},{title:'Watermelon Sugar',artist:'Harry Styles'},{title:'Sunflower',artist:'Post Malone'},{title:'Circles',artist:'Post Malone'},{title:'drivers license',artist:'Olivia Rodrigo'},{title:'good 4 u',artist:'Olivia Rodrigo'},{title:'Peaches',artist:'Justin Bieber'},{title:'Love Yourself',artist:'Justin Bieber'},{title:'Attention',artist:'Charlie Puth'},{title:"We Don't Talk Anymore",artist:'Charlie Puth'},{title:'Flowers',artist:'Miley Cyrus'},{title:'Yellow',artist:'Coldplay'},{title:'Viva La Vida',artist:'Coldplay'}];
 const NCM_BUILTIN_CHART=[{title:'晴天',artist:'周杰伦'},{title:'七里香',artist:'周杰伦'},{title:'稻香',artist:'周杰伦'},{title:'夜曲',artist:'周杰伦'},{title:'告白气球',artist:'周杰伦'},{title:'一路向北',artist:'周杰伦'},{title:'起风了',artist:'买辣椒也用券'},{title:'光年之外',artist:'G.E.M.邓紫棋'},{title:'泡沫',artist:'G.E.M.邓紫棋'},{title:'十年',artist:'陈奕迅'},{title:'富士山下',artist:'陈奕迅'},{title:'好久不见',artist:'陈奕迅'},{title:'浮夸',artist:'陈奕迅'},{title:'孤勇者',artist:'陈奕迅'},{title:'平凡之路',artist:'朴树'},{title:'成都',artist:'赵雷'},{title:'理想',artist:'赵雷'},{title:'我记得',artist:'赵雷'},{title:'南山南',artist:'马頔'},{title:'董小姐',artist:'宋冬野'},{title:'消愁',artist:'毛不易'},{title:'像我这样的人',artist:'毛不易'},{title:'突然好想你',artist:'五月天'},{title:'倔强',artist:'五月天'},{title:'后来',artist:'刘若英'},{title:'体面',artist:'于文文'},{title:'海阔天空',artist:'Beyond'},{title:'光辉岁月',artist:'Beyond'},{title:'小幸运',artist:'田馥甄'},{title:'你就不要想起我',artist:'田馥甄'},{title:'红豆',artist:'王菲'},{title:'当你老了',artist:'赵照'},{title:'月亮代表我的心',artist:'邓丽君'},{title:'演员',artist:'薛之谦'},{title:'丑八怪',artist:'薛之谦'},{title:'认真的雪',artist:'薛之谦'},{title:'漠河舞厅',artist:'柳爽'},{title:'水星记',artist:'郭顶'},{title:'凄美地',artist:'郭顶'},{title:'夜空中最亮的星',artist:'逃跑计划'},{title:'慢慢喜欢你',artist:'莫文蔚'},{title:'寂寞夜晚',artist:'张国荣'},{title:'不将就',artist:'李荣浩'},{title:'李白',artist:'李荣浩'},{title:'年少有为',artist:'李荣浩'},{title:'她说',artist:'林俊杰'},{title:'江南',artist:'林俊杰'},{title:'修炼爱情',artist:'林俊杰'},{title:'嘉宾',artist:'张远'},{title:'万有引力',artist:'汪苏泷'}];
 const NCM_OLD_POOL_TITLES=['夜空中最亮的星','寂寞夜晚','平凡之路','晴天','慢慢喜欢你','凄美地','我记得','起风了','漠河舞厅','水星记'];
 function ncmWeekKey(){ return String(Math.floor((Date.now()-4*86400000)/604800000)); }
-function ncmChartCache(){ try{ const c=JSON.parse(localStorage.getItem(NCM_CHART_KEY)||'null'); if(c && Array.isArray(c.list) && c.list.length>=20) return c; }catch(e){} return null; }
-function ncmChartNow(){ const c=ncmChartCache(); if(c && Date.now()-c.at < 7*86400000) return {list:c.list.slice(0,50), src:'online', at:c.at}; return {list:NCM_BUILTIN_CHART.map(x=>({...x})), src:'builtin', at:0}; }
+function ncmChartCache(){ try{ const c=JSON.parse(localStorage.getItem(NCM_CHART_KEY)||'null'); if(c && (Array.isArray(c.zh)||Array.isArray(c.en))) return c; }catch(e){} return null; }
+function ncmChartNow(){
+  const c=ncmChartCache(); const fresh=c && Date.now()-c.at < 7*86400000;
+  const zhOn=!!(fresh && c.zh && c.zh.length>=20), enOn=!!(fresh && c.en && c.en.length>=20);
+  const zh=(zhOn?c.zh:NCM_BUILTIN_CHART).slice(0,50).map(x=>({...x})), en=(enOn?c.en:NCM_BUILTIN_EN).slice(0,50).map(x=>({...x}));
+  return {list:[...zh,...en], zh, en, src:(zhOn&&enOn)?'online':((zhOn||enOn)?'partial':'builtin'), at:fresh?c.at:0};
+}
 let _ncmChartBusy=false;
+async function ncmFetchOneChart(ids){
+  for(const id of ids){
+    try{
+      const data=await ncmFetchJson(ncmApiUrl({types:'playlist',source:'netease',id}));
+      const raw=Array.isArray(data)?data:(data?.tracks||data?.playlist?.tracks||data?.data?.tracks||data?.data||null);
+      const list=ncmNormalizeSongs(raw||data).slice(0,50).map(x=>({id:x.id,title:x.title,artist:x.artist,album:x.album,source:'netease',pic_id:x.pic_id,url_id:x.url_id,lyric_id:x.lyric_id}));
+      if(list.length>=20) return list;
+    }catch(e){ console.warn('榜单 '+id+' 获取失败', e); }
+  }
+  return null;
+}
 async function ncmChartRefresh(force){
-  const c=ncmChartCache(); if(!force && c && Date.now()-c.at < 7*86400000) return false;
+  const c=ncmChartCache(); if(!force && c && Date.now()-c.at < 7*86400000 && c.zh && c.en) return false;
   if(_ncmChartBusy) return false; _ncmChartBusy=true;
   try{
-    const data=await ncmFetchJson(ncmApiUrl({types:'playlist',source:'netease',id:NCM_CHART_ID}));
-    const raw=Array.isArray(data)?data:(data?.tracks||data?.playlist?.tracks||data?.data?.tracks||data?.data||null);
-    const list=ncmNormalizeSongs(raw||data).slice(0,50).map(x=>({id:x.id,title:x.title,artist:x.artist,album:x.album,source:'netease',pic_id:x.pic_id,url_id:x.url_id,lyric_id:x.lyric_id}));
-    if(list.length<20) throw new Error('榜单数据不完整');
-    localStorage.setItem(NCM_CHART_KEY, JSON.stringify({at:Date.now(), list}));
+    const [zh,en]=await Promise.all([ncmFetchOneChart(NCM_CHART_IDS.zh), ncmFetchOneChart(NCM_CHART_IDS.en)]);
+    if(!zh && !en) return false;
+    localStorage.setItem(NCM_CHART_KEY, JSON.stringify({at:Date.now(), zh: zh||(c&&c.zh)||null, en: en||(c&&c.en)||null}));
     return true;
   }catch(e){ console.warn('网易云榜单获取失败，使用内置备用榜单', e); return false; }
   finally{ _ncmChartBusy=false; }
@@ -8980,21 +8995,22 @@ async function ncmChartRefresh(force){
 function ncmDrawSongs(names){
   const chart=ncmChartNow(); const pool=[...chart.list]; const out={};
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
-  names.forEach((n,i)=>{ const song=pool[i%pool.length]; out[n]={...song,source:'netease',npcName:n,updatedAt:Date.now(),status:'listening',fromChart:true,weekKey:ncmWeekKey(),chartSrc:chart.src}; });
+  names.forEach((n,i)=>{ const song=pool[i%pool.length]; out[n]={...song,source:'netease',npcName:n,updatedAt:Date.now(),status:'listening',fromChart:true,chartV:2,weekKey:ncmWeekKey(),chartSrc:chart.src}; });
   return out;
 }
 function ncmNeedsDraw(e){
   if(!e) return true; if(e.manual) return false;
   if(!e.fromChart) return NCM_OLD_POOL_TITLES.includes(e.title);
+  if(e.chartV!==2) return true;
   const chart=ncmChartNow();
-  return e.weekKey!==ncmWeekKey() || (e.chartSrc==='builtin' && chart.src==='online');
+  return e.weekKey!==ncmWeekKey() || (e.chartSrc!==chart.src && chart.src!=='builtin');
 }
 function ncmRedrawAll(){
   const bucket=ncmCurrentBucket(); const names=ncmNpcNamesForActiveScript().filter(n=>!bucket.music.listeningByNpc[n]?.manual);
   Object.assign(bucket.music.listeningByNpc, ncmDrawSongs(names)); persistScriptSocialStore(); renderNcmTab();
-  toast('已从热歌榜前 50 首里重新随机抽取');
+  toast('已从华语前 50 + 欧美前 50 里重新随机抽取');
 }
-async function ncmRefreshChartUi(){ toast('正在获取网易云热歌榜…'); const ok=await ncmChartRefresh(true); if(ok) ncmRedrawAll(); else { toast('没连上网易云榜单，继续使用内置备用榜单'); renderNcmTab(); } }
+async function ncmRefreshChartUi(){ toast('正在获取网易云华语榜和欧美榜…'); const ok=await ncmChartRefresh(true); if(ok) ncmRedrawAll(); else { toast('没连上网易云榜单，继续使用内置备用榜单'); renderNcmTab(); } }
 
 function ncmCurrentBucket(){
   const sid=activeScript?.id || DEFAULT_UNCLE_SCRIPT.id;
@@ -9100,7 +9116,7 @@ function renderNcmHome(){
     </div>`;
   }).join(''):`<div class="ncm-status" style="grid-column:1/-1;padding:14px">当前剧本还没有可展示的 NPC。请先在剧本设定中添加角色，或生成剧本角色。</div>`;
   return `<div class="ncm-home-head"><b>好友 / 角色正在听</b><button class="secondary" style="font-size:12px;padding:6px 10px" onclick="ncmAddNpcSongPrompt()">＋ 添加歌曲</button></div>
-    <div class="small" style="margin:0 2px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${ncmChartNow().src==='online'?'来源：网易云热歌榜前 50（本周）':'来源：内置热门 50 首（没连上网易云榜单）'} · 每周重抽</span><button class="secondary" style="font-size:12px;padding:4px 10px" onclick="ncmRedrawAll()">🎲 重新抽取</button><button class="secondary" style="font-size:12px;padding:4px 10px" onclick="ncmRefreshChartUi()">刷新榜单</button></div>
+    <div class="small" style="margin:0 2px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${({online:'来源：网易云 华语前50 + 欧美前50（本周）',partial:'来源：华语/欧美榜单一部分来自网易云，另一部分用内置热门',builtin:'来源：内置 华语50 + 欧美50（没连上网易云榜单）'})[ncmChartNow().src]} · 每周重抽</span><button class="secondary" style="font-size:12px;padding:4px 10px" onclick="ncmRedrawAll()">🎲 重新抽取</button><button class="secondary" style="font-size:12px;padding:4px 10px" onclick="ncmRefreshChartUi()">刷新榜单</button></div>
     <div class="ncm-grid">${cards}</div>
     <div class="card glass" onclick="ncmSetTab('connect')" style="cursor:pointer"><div class="row" style="align-items:center;gap:12px"><div class="avatar" style="background:var(--accent1);color:var(--accent-ink)">♫</div><div style="flex:1"><b>连接你自己的网易云音乐</b><div class="small">绑定账号 / UID / 歌单，或使用搜索试听听真实歌曲</div></div><b>›</b></div></div>
     <div class="card glass"><b>当前剧本推荐歌曲</b>${entries.slice(0,5).map(x=>`<div class="ncm-song-item"><div class="ncm-song-meta"><b>${esc(x.track.title)}</b><div class="small">${esc(x.track.artist)} · 聆听者：${esc(x.name)}</div></div><button class="ncm-play-pill" onclick="ncmPlayNpcSong(decAttr('${encAttr(x.name)}'))">试听</button></div>`).join('')}</div>`;
