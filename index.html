@@ -956,12 +956,12 @@ hr{border:0;border-top:1px solid var(--line);margin:13px 0}
   <div class="row between" style="margin-bottom:10px">
     <div class="section-title" id="charCardsTitle" style="margin:0">角色卡</div>
     <div class="row">
-      <button class="secondary" id="ccImportBtn" onclick="triggerImportCardJson()">↓ 导入</button>
+      <button class="secondary" id="ccImportBtn" onclick="triggerImportCardJson()">↓ 导入酒馆卡</button>
       <button class="secondary" id="ccNewBtn" onclick="openCharacterCardEditor()">+ 新建</button>
       <button class="secondary" onclick="showPage('contacts')">返回</button>
     </div>
   </div>
-  <input type="file" id="cardJsonInput" accept=".json,application/json" style="display:none" onchange="handleImportCardJson(event)">
+  <input type="file" id="cardJsonInput" accept=".json,.png,.jsonl,application/json,image/png" multiple style="display:none" onchange="handleImportCardJson(event)">
   <div id="charCardsArea"></div>
 </section>
 
@@ -1002,9 +1002,9 @@ hr{border:0;border-top:1px solid var(--line);margin:13px 0}
     <div class="small">世界书是一组给 AI 的提示词条目，用来管 AI 的写法和行为或放设定资料，对任何剧本都生效。</div>
     <div class="row" style="margin-top:11px;flex-wrap:wrap">
       <button class="primary" onclick="addWorldbookEntry()">+ 新建条目</button>
-      <button class="secondary" onclick="triggerImportWorldbook()">↑ 导入 JSON</button>
+      <button class="secondary" onclick="triggerImportWorldbook()">↑ 导入酒馆世界书/角色卡</button>
       <button class="secondary" onclick="restoreDefaultWorldbook()">恢复默认</button>
-      <input type="file" id="wbJsonInput" accept=".json,application/json" style="display:none" onchange="handleImportWorldbook(event)">
+      <input type="file" id="wbJsonInput" accept=".json,.png,.jsonl,application/json,image/png" multiple style="display:none" onchange="handleImportWorldbook(event)">
     </div>
   </div>
   <div class="card glass" id="wbEditorCard" style="display:none">
@@ -2251,7 +2251,7 @@ function normalizeNpcRequests(arr){
     identity: x.identity || '同剧本人物',
     relationTag: x.identity || '新联系人',
     personality: x.personality || '独立性格角色',
-    appearance: x.appearance||'', speechStyle: x.speechStyle||'', relationToYou: x.relationToYou||'', intro: x.intro||'', customStats: x.customStats||[],
+    appearance: x.appearance||'', speechStyle: x.speechStyle||'', relationToYou: x.relationToYou||'', intro: x.intro||'', avatarUrl: x.avatarUrl||'', customStats: x.customStats||[],
     reason: x.reason || `你好，我是${x.name.trim()}，想加你为好友。`,
     time: '刚刚',
     greeting: x.greeting || `你好，我是${x.name.trim()}，刚通过验证。`,
@@ -3229,7 +3229,7 @@ function acceptFriendRequest(reqId){
       personality: req.personality || '独立角色，说话符合自身性格与身份。',
       relationTag: req.identity || req.relationTag || '好友',
       affinity: 20,
-      avatarUrl: '',
+      avatarUrl: req.avatarUrl || '',
       extraStats: [{ label:'好感倾向', value:25, max:100 }],
       apiGenerated: false,
       socialAccounts: [{ app:'微信', handle:'已添加微信', badge:req.name[0] }, { app:'QQ空间', handle:'已添加QQ', badge:req.name[0] }]
@@ -3296,7 +3296,7 @@ function requestAddUpcomingNpc(name){
   let scopedCard = characterCards.find(c=>c.scriptId===sid && c.name===name);
   if(!scopedCard){
     const preset = getDefaultNpcDistinctPersona(name, activeScript);
-    scopedCard = {id:'card_'+sid+'_'+name, scriptId:sid, name, gender:candidate.gender||'男', age:candidate.age||'', identity:candidate.identity||preset.identity, personality:candidate.personality||preset.personality, speechStyle:candidate.speechStyle||'', orientation:candidate.orientation||'', sexRole:candidate.sexRole||'', appearance:candidate.appearance||'', relationToYou:candidate.relationToYou||'', intro:candidate.intro||'', relationTag:candidate.relationTag||candidate.identity||'新联系人', affinity:22, avatarUrl:'', extraStats:[], apiGenerated:false, socialAccounts:[{app:'微信',handle:'已添加微信',badge:name[0]},{app:'QQ空间',handle:'已添加QQ',badge:name[0]}]};
+    scopedCard = {id:'card_'+sid+'_'+name, scriptId:sid, name, gender:candidate.gender||'男', age:candidate.age||'', identity:candidate.identity||preset.identity, personality:candidate.personality||preset.personality, speechStyle:candidate.speechStyle||'', orientation:candidate.orientation||'', sexRole:candidate.sexRole||'', appearance:candidate.appearance||'', relationToYou:candidate.relationToYou||'', intro:candidate.intro||'', relationTag:candidate.relationTag||candidate.identity||'新联系人', affinity:22, avatarUrl:candidate.avatarUrl||'', extraStats:[], apiGenerated:false, socialAccounts:[{app:'微信',handle:'已添加微信',badge:name[0]},{app:'QQ空间',handle:'已添加QQ',badge:name[0]}]};
     characterCards.unshift(scopedCard);
   }else if(candidate.personality){ scopedCard.personality=candidate.personality; }
   const greet = candidate.greeting || `你好，我是${name}，刚通过好友验证。`;
@@ -5545,11 +5545,46 @@ const LUST_SOLO_TPL = {
   n:[['夜里的空','身体在发热，心里却空着。想被抱紧，想被亲吻，可对象是谁，我自己也说不清。'],['想要了','不是想谁，就是想被好好碰一下。一个人的夜晚，格外难熬。'],['落寞','热闹散了，只剩自己。身体想要，心也想要，可哪边都没人应。']]
 };
 const LUST_TPL = {
-  ms:[['想被你管','满脑子都是你。想跪在你面前听你的话，被你摸头说“乖”，想被你指挥着做每一件事，被你罚了也开心。'],['汪','今晚好想你。想被你牵着，被你命令，被你一句“过来”就扑过去，想把所有的乖都给你。'],['想听你说乖','不想当大人了。想把自己交给你，被你管着、被你夸着、被你一点点占有，什么都听你的。']],
-  f:[['湿着睡不着','洗完澡出来还是想要。手指根本不够，想被人按在床上，从后面进来，操到我哭着求饶才算数。'],['今晚不想正经','一整天都在想那根东西。想骑上去自己动，咬着嘴唇不让自己叫太大声，结果还是叫出来了。'],['想被弄坏','不想听情话了。我就想被掐着腰、被舔、被狠狠干，干到腿都合不上。']],
-  m:[['硬到睡不着','一整晚脑子里全是那个画面。想把人按在墙上，扯掉内裤，从后面一下顶到底，干到对方腿软站不住。'],['忍得很辛苦','洗了冷水澡没用，还是硬着。想舔遍你全身，再把你操到高潮，一次不够，要到你求我停。'],['今晚想发泄','只想找个人做爱，不聊天不吃饭，进门就脱衣服，干到天亮。']],
-  n:[['发情了','身体热得不正常，满脑子都是做爱。想被摸、被舔、被操，越粗暴越好。'],['夜里太想要','一个人躺着太难熬了。想被压着亲、被抓着手腕，湿的硬的都顾不上，只想要被填满。'],['忍不住了','别问我在想什么。我在想你脱衣服的样子，想到下面直接有反应。']]
+  ms:[['想被你管','满脑子都是你。想跪在你面前听你的话，被你摸头说“乖”，想被你指挥着做每一件事，被你罚了也开心。'],['汪','今晚好想你。想被你牵着，被你命令，被你一句“过来”就扑过去，想把所有的乖都给你。'],['想听你说乖','不想当大人了。想把自己交给你，被你管着、被你夸着、被你一点点占有，什么都听你的。'],['开会走神','开着会，脑子里全是你说“乖”的那个语气。桌子底下手心一直在出汗，笔在纸上画了三遍你的名字。散会之前，只想回你一句：我今天有没有听话？'],['回你慢了','你一整天没回我，我就一整天坐立不安。不是要你怎么样，就是想你说一句“在”，我就能安静下来。']],
+  f:[['湿着睡不着','洗完澡出来还是想要。手指根本不够，想被人按在床上，从后面进来，操到我哭着求饶才算数。'],['今晚不想正经','一整天都在想那根东西。想骑上去自己动，咬着嘴唇不让自己叫太大声，结果还是叫出来了。'],['想被弄坏','不想听情话了。我就想被掐着腰、被舔、被狠狠干，干到腿都合不上。'],['下班路上','地铁里人挤人，手机屏幕上停着你的名字。想到你昨晚说的那句话，耳根烫到下车。出站时给自己买了杯冰的，也没压下去。'],['不敢回你','你那条消息我看了四遍，还是没敢回。怕一开口就露馅，又怕不开口你就当我没想。今晚早点睡吧，睡不着的话，那就是你的错。']],
+  m:[['硬到睡不着','一整晚脑子里全是那个画面。想把人按在墙上，扯掉内裤，从后面一下顶到底，干到对方腿软站不住。'],['忍得很辛苦','洗了冷水澡没用，还是硬着。想舔遍你全身，再把你操到高潮，一次不够，要到你求我停。'],['今晚想发泄','只想找个人做爱，不聊天不吃饭，进门就脱衣服，干到天亮。'],['饿了','下午两点多才吃上饭，筷子拿起来又放下。满脑子是你昨晚的样子，吃什么都没味道。你要是现在发消息撩我，我真会放下一切过去找你。'],['等你回消息','盯着手机看了二十分钟。不想显得太着急，又忍不住一遍遍点开。你要是知道我现在在想什么，大概今晚就别想睡了。']],
+  n:[['发情了','身体热得不正常，满脑子都是做爱。想被摸、被舔、被操，越粗暴越好。'],['夜里太想要','一个人躺着太难熬了。想被压着亲、被抓着手腕，湿的硬的都顾不上，只想要被填满。'],['忍不住了','别问我在想什么。我在想你脱衣服的样子，想到下面直接有反应。'],['睡前','洗完澡坐在床边发了很久的呆。有个人的名字在脑子里转来转去，转得人心里痒。不说是谁，说了就收不回来了。'],['下班后','路灯一盏一盏亮起来，我走得很慢。想到某个人，嘴角没压住。回家的路忽然变得很长，也不想它短。']]
 };
+
+// ---- 发情小号文案：多种体裁 + 生活场景 + 与近期剧情挂钩，避免千篇一律 ----
+const LUST_STYLES = [
+  {k:'daily',  t:'生活流×欲望：先写此刻正在做的一件具体日常小事（饿了、开会、开车、做饭、洗澡、等电梯……要有细节和物件），写着写着欲望从缝里冒出来，最后用身体感受或一句荤话收尾。', both:1},
+  {k:'memory', t:'回忆杀：想起和TA之间某一次具体的画面（时间、地点、一个小动作、一句对白、一个物件），写出当时的触感和后劲，再落回此刻“又想了”。', tgt:1},
+  {k:'tease',  t:'撩拨挑逗：像直接对着TA说话，口吻带坏笑，先逗再勾，句子短、节奏快，可以夹带命令/反问/赌约，结尾留个钩子。', tgt:1},
+  {k:'hold',   t:'克制压抑：不写露骨的动作，只写忍耐、观察、犹豫和占有欲，用环境细节（光、水杯、手机屏幕、走廊灯）去衬情绪；要的东西没说出口，越克制越让人心痒。', both:1},
+  {k:'plan',   t:'预告约定：把接下来见面/回家后想做的事一件件讲出来，有时间点和安排，像在下一份不容拒绝的通知，有一点幽默。', tgt:1},
+  {k:'jealous',t:'吃味占有：因为一件小事（对方回消息慢、和别人说话、没接电话、发了动态）心里发酸，嘴上不承认，字里行间全是“你是我的”。', tgt:1},
+  {k:'selfmock',t:'自嘲拉扯：明明跟自己说了不想，身体却很诚实；用自嘲、吐槽、冷幽默写这种拉扯，不矫情。', both:1},
+  {k:'night',  t:'深夜独处：一个人在夜里的具体状态（躺着、冲澡、刷手机、窗外的声音），写身体的热和心里的空，不针对任何具体的人。', solo:1},
+  {k:'poem',   t:'碎句短帖：只有四到六个短句，像随手记，每句换一个意象，留白多，读完有后劲。', both:1}
+];
+function lustPickStyle(npc, turn, isTarget, prev){
+  const pool = LUST_STYLES.filter(x=> isTarget ? (x.both||x.tgt) : (x.both||x.solo));
+  const used = new Set((prev||[]).map(p=>p.style).filter(Boolean));
+  const fresh = pool.filter(x=>!used.has(x.k)); const list = fresh.length ? fresh : pool;
+  return list[Math.floor(Math.random()*list.length)];
+}
+function lustBuildPrompt(npc, card, isTarget, style, prev, me){
+  const sp = (typeof npcSexProfile==='function') ? npcSexProfile(npc) : {};
+  const tl = (typeof shownTimeLoc==='function') ? shownTimeLoc() : '';
+  const speech = String(card.speechStyle||'').trim();
+  const prevTxt = (prev||[]).map(p=>`《${p.title}》${String(p.body||'').slice(0,40)}…`).join('\n');
+  let mem = ''; if(isTarget){ try{ mem = String(buildMemoryDigestForNpc(npc)||'').slice(0,700); }catch(e){} }
+  const base = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。${speech?`说话方式与口头禅：${speech.slice(0,120)}。`:''}${npcSexLine(npc)}剧本背景：${String(activeScript?.world||'').slice(0,600)}\n当前时间地点：${tl||'（未知）'}。`;
+  const who = isTarget
+    ? `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。帖子是写给「${me}」的（不要写真名，用称呼、昵称或“你”，可以用你平时对TA的称呼和口头禅）。`
+    : `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。重要：这条帖子的对象【不是玩家】，不要出现玩家的名字，不要对任何具体的人说话，不要写“你”，也不要暗示是写给玩家的。`;
+  const rich = `\n【本条体裁】${style.t}\n【写作要求】\n1. 正文 180~420 字，分 2~4 段（段与段之间空一行），要有具体的日常细节：此刻正在做什么、手边的物件、周围的声音光线气味、一个具体的时间点或一件小事，不要空喊“想要”。\n2. 语气必须是${npc}本人：用你的说话方式、口头禅${isTarget?'、对TA的称呼':''}，符合你的年龄、职业和性格，别写成通用的发骚模板。\n3. 欲望要和你的身份、此刻的处境挂钩（比如开会间隙、饿了、加班、路上、刚洗完澡），让人看得出“这是他/她”的一天。\n4. 句式、开头和结尾都要有变化：不要用“想被/想把你……”开头连发，不要把每段都写成同一种句子；可以夹一句自嘲、吐槽或冷幽默；可以有一两个颜文字/表情，但别堆。\n5. 不要重复你之前发过的内容：\n${prevTxt||'（还没发过）'}\n6. 直白程度由你按人设和体裁决定，不必每条都露骨，克制和露骨穿插更像真人。`
+  + (isTarget && mem ? `\n【和TA最近的互动，可以自然提到其中的细节，但不要照抄】\n${mem}` : '');
+  const rules = `\n【禁止】涉及未成年人、强迫或非自愿、真实人物；不要把任何童年或未成年时期的回忆写成性化内容；不要与你的性别、性取向、人设相悖。`;
+  const fmt = `\n只输出JSON：{"title":"小红书标题(20字内，像真人起的标题，别千篇一律)","scene":"配图画面描述(40字内，一个具体的、含蓄不露脸的日常画面，和正文场景一致)","body":"小红书正文","weibo":"微博版(120字内，口吻更随手)","tags":["标签1","标签2"]}`;
+  return base + who + rich + rules + fmt;
+}
 function lustTemplatePost(npc, turn){
   const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null) || {}; const g = /女/.test(String(c.gender||'')) ? 'f' : (/男/.test(String(c.gender||'')) ? 'm' : 'n');
   const tgt = lustIsTarget(npc); const _sp = npcSexProfile(npc); const _k = (g==='m' && _sp.role==='sub') ? 'ms' : g; const _set = (tgt ? LUST_TPL : LUST_SOLO_TPL); const arr = _set[_k] || _set[g]; const t = arr[(xhHash(npc) + Math.floor(turn/LUST_POST_EVERY)) % arr.length];
@@ -5575,10 +5610,11 @@ async function npcLustPost(force, catchup){
     if(apiConfigured){
       try{
         const card = npcCardOf(npc) || {}; const isTarget = lustIsTarget(npc);
-        const sys = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。${npcSexLine(npc)}剧本背景：${String(activeScript?.world||'').slice(0,700)}\n${isTarget ? `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，直白露骨地写出你此刻的性欲和对某个人（类似「${me}」，不要写真名，可暗示）的渴望，可以使用粗俗直白的性词汇和荤话，像真正性欲强的成年人深夜发的内容，并符合你的人设性格。禁止：涉及未成年人、强迫或非自愿、真实人物。` : `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。请以你的口吻写一条帖子，写出你此刻的落寞、孤独、空虚，以及身体上的“想要了”“发情”的感觉，可以直白、带性暗示，符合你的人设性格。重要：这条帖子的对象【不是玩家】，不要出现玩家的名字，不要对任何具体的人说话，不要写“你”，也不要暗示是写给玩家的；可以是模糊的“想被人抱”“想有个人在”，或只是对自己说。禁止：涉及未成年人、强迫或非自愿、真实人物。`}只输出JSON：{"weibo":"微博文案(100字内)","title":"小红书标题(20字内)","body":"小红书正文(200字内)","tags":["标签1","标签2"]}`;
-        const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:.95, maxTokens:500, logType:'发情小号'});
+        const prev = (st.lustPosts[npc]||[]).slice(0,3); const style = lustPickStyle(npc, t, isTarget, prev);
+        const sys = lustBuildPrompt(npc, card, isTarget, style, prev, me);
+        const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:1, maxTokens:1100, logType:'发情小号'});
         const o = safeParseJsonFromLLM(raw, null);
-        if(o && o.body && o.title) post = { title:String(o.title).slice(0,30), body:String(o.body).slice(0,400), weibo:String(o.weibo||o.title+'。'+o.body).slice(0,300), tags:(o.tags||[]).slice(0,4), forMe:isTarget };
+        if(o && o.body && o.title) post = { title:String(o.title).slice(0,30), body:String(o.body).slice(0,900), weibo:String(o.weibo||o.title+'。'+String(o.body).slice(0,120)).slice(0,300), tags:(o.tags||[]).slice(0,4), forMe:isTarget, scene:String(o.scene||'').slice(0,80), style:style.k };
       }catch(e){}
     }
     if(!post) post = lustTemplatePost(npc, t);
@@ -5655,7 +5691,7 @@ function xhBuildNotes(){
     ];
     const _alt = xhAltOf(npc);
 
-    lustVisiblePosts(npc).forEach((p,k)=>{ out.push({ id:'xl'+xhHash(npc)+'_'+p.turn, kind:'alt', author:xhLustOf(npc), cat:'日常', title:p.title, scene:'【画面】凌晨的卧室，只开着一盏昏暗的床头灯，被子被踢到了床脚。', body:p.body, tags:p.tags||[], likes:30 + Math.floor(R()*600), off:Math.max(5, gameMin() - (p.at||gameMin())) + 5, video:false, city:place, dist:Math.round((0.5+R()*4)*10)/10 }); });
+    lustVisiblePosts(npc).forEach((p,k)=>{ out.push({ id:'xl'+xhHash(npc)+'_'+p.turn, kind:'alt', author:xhLustOf(npc), cat:'日常', title:p.title, scene:(p.scene ? '【画面】'+String(p.scene).replace(/^【画面】/,'') : '【画面】凌晨的卧室，只开着一盏昏暗的床头灯，被子被踢到了床脚。'), body:p.body, tags:p.tags||[], likes:30 + Math.floor(R()*600), off:Math.max(5, gameMin() - (p.at||gameMin())) + 5, video:false, city:place, dist:Math.round((0.5+R()*4)*10)/10 }); });
     T.forEach((t,k)=>{
       out.push({ id:'xn'+xhHash(npc)+'_'+k, kind:'npc', author:npc, cat:'日常', title:t[0], scene:t[1], body:t[2], tags:t[3], likes:60 + Math.floor(R()*900), off:90 + k*380 + Math.floor(R()*100), video:false, city:place, dist:Math.round((0.5+R()*2.5)*10)/10 });
     });
@@ -6988,6 +7024,206 @@ function saveWorldbookEntry(){
 }
 function deleteWorldbookEntry(id){ worldbookEntries = worldbookEntries.filter(x=>x.id!==id); saveWorldbook(); renderWorldbook(); }
 function restoreDefaultWorldbook(){ worldbookEntries = JSON.parse(JSON.stringify(DEFAULT_WORLDBOOK)); saveWorldbook(); renderWorldbook(); toast('已恢复默认世界书'); }
+// ==================== 酒馆（SillyTavern）格式：角色卡 V1/V2/V3（.json / .png）与世界书 ====================
+function stText(v){ return v==null ? '' : (typeof v==='string' ? v : String(v)); }
+function stMacro(t, ch, user){ return stText(t).replace(/\r\n?/g,'\n').replace(/\{\{\s*char\s*\}\}|<BOT>/gi, ch||'角色').replace(/\{\{\s*user\s*\}\}|<USER>/gi, user||'玩家'); }
+function stB64ToUtf8(b64){ const bin = atob(String(b64).replace(/[\s\r\n]/g,'')); const u8 = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return new TextDecoder('utf-8').decode(u8); }
+// PNG 角色卡：角色数据以 base64 放在 tEXt 块里（关键字 chara = V2，ccv3 = V3）
+function stPngCard(buf){
+  const u8 = new Uint8Array(buf); const sig = [137,80,78,71,13,10,26,10]; if(u8.length < 16 || sig.some((v,i)=>u8[i]!==v)) return null;
+  const dv = new DataView(buf); let p = 8; const found = {};
+  while(p + 12 <= u8.length){
+    const len = dv.getUint32(p); const type = String.fromCharCode(u8[p+4],u8[p+5],u8[p+6],u8[p+7]); const s = p + 8, e = s + len; if(e > u8.length) break;
+    if(type === 'tEXt' || type === 'iTXt'){
+      let z = s; while(z < e && u8[z] !== 0) z++;
+      const key = String.fromCharCode(...u8.slice(s, z)); let t0 = z + 1;
+      if(type === 'iTXt'){ t0 += 2; let n = 0; while(t0 < e && n < 2){ if(u8[t0] === 0) n++; t0++; } }
+      if(key === 'chara' || key === 'ccv3'){ let str = ''; for(let i=t0;i<e;i++) str += String.fromCharCode(u8[i]); found[key] = str; }
+    }
+    if(type === 'IEND') break; p = e + 4;
+  }
+  const raw = found.ccv3 || found.chara; if(!raw) return null;
+  try{ return JSON.parse(stB64ToUtf8(raw)); }catch(err){ try{ return JSON.parse(raw); }catch(e2){ return null; } }
+}
+// 头像：把卡片图缩成正方形小图（角色卡的 PNG 本身就是头像）
+function stImgDataUrl(file){
+  return new Promise(res=>{
+    try{
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = ()=>{ try{ const S = 320, w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w,h); const cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d'); cx.drawImage(img, (w-m)/2, Math.min((h-m)/3, h-m), m, m, 0, 0, S, S); URL.revokeObjectURL(url); res(cv.toDataURL('image/jpeg', .86)); }catch(e){ res(''); } };
+      img.onerror = ()=>{ URL.revokeObjectURL(url); res(''); }; img.src = url;
+    }catch(e){ res(''); }
+  });
+}
+async function stReadFile(file){
+  const buf = await file.arrayBuffer(); const u8 = new Uint8Array(buf); let data = null, avatar = '';
+  if(u8[0] === 137 && u8[1] === 80){
+    data = stPngCard(buf); avatar = await stImgDataUrl(file);
+    if(!data) throw new Error('这张 PNG 里没有酒馆角色卡数据（需要是酒馆导出的角色卡图片）');
+  }else{
+    let txt = new TextDecoder('utf-8').decode(buf).replace(/^\uFEFF/,'').trim();
+    try{ data = JSON.parse(txt); }catch(e){
+      const first = txt.split(/\r?\n/).find(l=>l.trim().startsWith('{')); // 兼容 jsonl
+      try{ data = JSON.parse(first); }catch(e2){ throw new Error('不是有效的 JSON 文件'); }
+    }
+  }
+  return { data, avatar, fileName: file.name || '' };
+}
+function stBookEntries(book){
+  if(!book) return []; let ents = Array.isArray(book) ? book : (book.entries || []); ents = Array.isArray(ents) ? ents : Object.values(ents);
+  const POS_END='系统设定末尾（强引导）', POS_TAIL='对话尾端贴近最新消息（极强）', POS_HEAD='系统设定开头（世界基调）';
+  const out = [];
+  ents.forEach((it, idx)=>{
+    if(!it || typeof it !== 'object') return; const content = stText(it.content).trim(); if(!content) return;
+    let keys = it.keys || it.key || it.keywords || []; if(typeof keys === 'string') keys = keys.split(/[,，]/); keys = (Array.isArray(keys) ? keys : []).map(k=>stText(k).trim()).filter(Boolean);
+    const constant = it.constant === true || it.constant === 1 || it.constant === 'true';
+    const off = it.disable === true || it.disabled === true || it.enabled === false;
+    let position = POS_END; const ps = it.position;
+    if([POS_END,POS_TAIL,POS_HEAD].includes(ps)) position = ps; else if(ps === 0 || ps === 'before_char') position = POS_HEAD;
+    out.push({ title: stText(it.title || it.comment || it.name || keys[0] || '未命名').trim().slice(0,60), keys: constant ? [] : keys, constant, enabled: !off, content, scope: it.scope, position, order: Number(it.insertion_order ?? it.order ?? idx) || 0, idx });
+  });
+  out.sort((a,b)=> (a.order - b.order) || (a.idx - b.idx));
+  return out;
+}
+// 统一识别：card（V1/V2/V3 角色卡）/ book（世界书）/ preset（预设）/ unknown
+function stNormalize(data){
+  if(!data || typeof data !== 'object') return { kind:'unknown' };
+  if(!Array.isArray(data) && Array.isArray(data.prompts)) return { kind:'preset' };
+  if(Array.isArray(data)) return { kind:'book', book:{ name:'', entries: stBookEntries(data) } };
+  const d = (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) ? data.data : data;
+  const name = stText(d.name || d.char_name || data.name || '').trim();
+  const hasCardField = ['description','personality','scenario','first_mes','mes_example','char_persona','char_greeting','world_scenario','system_prompt'].some(k=>d[k] != null || data[k] != null);
+  if(name && (hasCardField || data.spec)){
+    const g = k => stText(d[k] != null ? d[k] : data[k]);
+    const bookSrc = d.character_book || data.character_book;
+    return { kind:'card', card:{
+      name, description: g('description') || g('char_persona'), personality: g('personality'), scenario: g('scenario') || g('world_scenario'),
+      first_mes: g('first_mes') || g('char_greeting'), mes_example: g('mes_example') || g('example_dialogue'), system_prompt: g('system_prompt'),
+      post_history: g('post_history_instructions'), creator_notes: g('creator_notes') || g('creatorcomment'),
+      alts: Array.isArray(d.alternate_greetings) ? d.alternate_greetings.map(stText).filter(Boolean) : [], tags: Array.isArray(d.tags) ? d.tags : [],
+      book: stBookEntries(bookSrc), bookName: bookSrc && bookSrc.name ? stText(bookSrc.name) : ''
+    } };
+  }
+  if(data.entries || (data.character_book && data.character_book.entries)){
+    const b = data.entries ? data : data.character_book;
+    return { kind:'book', book:{ name: stText(b.name || data.name || ''), entries: stBookEntries(b) } };
+  }
+  return { kind:'unknown' };
+}
+// 从酒馆的一大段描述里尽量取出结构化字段（取不到就留空，不乱编）
+function stGuess(card, user){
+  const M = t => stMacro(t, card.name, user);
+  const desc = M(card.description), pers = M(card.personality), all = desc + '\n' + pers;
+  const pick = (re, t) => { const m = (t||all).match(re); return m ? m[1].trim() : ''; };
+  let gender = pick(/(?:性别|Gender|Sex)\s*[:：=]\s*([^\s,，;；\n\]]{1,8})/i);
+  if(/女|female|woman|girl/i.test(gender)) gender = '女'; else if(/男|male|man|boy/i.test(gender)) gender = '男'; else gender = '';
+  if(!gender){ const m = all.match(/(\d{1,2})\s*岁\s*的?\s*([男女])/) || all.match(/[，,、\s]([男女])(?:性|生|孩|人)?[，,、。\s]/) || all.match(/([男女])(?:性|主|角)/); if(m) gender = m[m.length-1]; }
+  let age = pick(/(?:年龄|Age)\s*[:：=]\s*(\d{1,3})/i) || pick(/(\d{1,2})\s*岁/);
+  let identity = pick(/(?:职业|身份|Occupation|Job|Profession)\s*[:：=]\s*([^\n；;。\]]{1,30})/i);
+  if(!identity){ const m = all.match(/([一-龥]{0,4}(?:医生|医师|护士|老师|教授|学生|律师|设计师|工程师|老板|总裁|警察|刑警|作家|画家|歌手|演员|导演|记者|店长|店员|厨师|程序员|军人|将军|管家|秘书|经理|主管|学长|学姐|房东|摄影师|模特|店主|总监|助理|编辑|研究员|科学家|侦探|法官|检察官|公主|王子|皇帝|侍卫|骑士))/); if(m) identity = m[1]; }
+  const appearance = pick(/(?:外貌|外形|长相|Appearance|Looks)\s*[:：=]\s*([^\n]{1,300})/i);
+  const personality = pers || pick(/(?:性格|Personality)\s*[:：=]\s*([^\n]{1,300})/i);
+  let speech = ''; const ex = M(card.mes_example);
+  if(ex){ const ls = ex.split('\n').map(l=>l.trim()).filter(l=>l.startsWith(card.name + ':') || l.startsWith(card.name + '：')).slice(0,3).map(l=>l.replace(/^[^:：]+[:：]\s*/,'')); speech = ls.join(' / ').slice(0,260); }
+  return { gender, age: age ? age + '岁' : '', identity, appearance, personality, speechStyle: speech, intro: desc.slice(0, 1800) };
+}
+function stBookToLines(entries, ch, user){
+  const on = entries.filter(e=>e.enabled); const ordered = on.filter(e=>e.constant).concat(on.filter(e=>!e.constant));
+  let total = 0; const lines = [];
+  for(const e of ordered){
+    const l = `世界书条目《${e.title}》${e.keys.length ? '（关键词：' + e.keys.slice(0,4).join('、') + '）' : ''}：${stMacro(e.content, ch, user).replace(/\n+/g,' ')}`;
+    if(total + l.length > 14000){ lines.push('…（其余世界书条目因篇幅省略，可在设置里的世界书导入）'); break; } lines.push(l); total += l.length;
+  }
+  return lines;
+}
+// 把酒馆卡/世界书整理成向导能读懂的剧本设定文本
+function stBuildScriptText(items, user){
+  const cards = items.filter(x=>x.kind==='card').map(x=>x.card), books = items.filter(x=>x.kind==='book').map(x=>x.book);
+  const ch0 = cards[0]?.name || '角色'; const out = [`《${cards[0]?.name || '酒馆世界书'}》`];
+  const world = cards.map(c=>stMacro(c.scenario, c.name, user).trim()).filter(Boolean);
+  out.push('【世界观与背景】\n' + (world.join('\n\n') || '（酒馆角色卡没有写场景：请根据人物设定补全一个合理的背景，不要新增有名有姓的人物。）'));
+  const rules = cards.flatMap(c=>[c.system_prompt, c.post_history]).map(t=>stMacro(t, ch0, user).trim()).filter(Boolean);
+  if(rules.length) out.push('【写作指令 / 世界规则（来自酒馆）】\n' + rules.join('\n'));
+  out.push(`【玩家】\n你：${user}（玩家）\n（${user}就是酒馆里的 {{user}}，是玩家自己，不是 NPC，不要加入联系人。）`);
+  if(cards.length){
+    out.push('【人物】\n已加微信：\n' + cards.map(c=>{
+      const g = stGuess(c, user); const brief = [g.gender, g.age, g.identity].filter(Boolean).join('，') || '酒馆角色'; const lines = [`• ${c.name}（${brief}）`];
+      if(g.personality) lines.push(`  性格：${g.personality.replace(/\n+/g,' ')}`); if(g.appearance) lines.push(`  外貌：${g.appearance}`);
+      if(g.speechStyle) lines.push(`  说话方式：${g.speechStyle}`); if(g.intro) lines.push(`  简介：${g.intro.replace(/\n+/g,' ')}`);
+      return lines.join('\n');
+    }).join('\n'));
+    const op = cards.map(c=>stMacro(c.first_mes, c.name, user).trim()).find(Boolean);
+    if(op) out.push('【开场白（酒馆 first_mes）】\n' + op);
+  }
+  const ents = [...cards.flatMap(c=>c.book), ...books.flatMap(b=>b.entries)]; const lines = stBookToLines(ents, ch0, user);
+  if(lines.length) out.push('【世界书（来自酒馆，设定资料）】\n' + lines.join('\n'));
+  return out.join('\n\n');
+}
+function stExtractOpening(txt){ const m = String(txt||'').match(/【开场白（酒馆 first_mes）】\n([\s\S]*?)(?:\n\n【|$)/); return m ? m[1].trim() : ''; }
+// 玩家名：优先用向导里填的，没填就问一次
+function stAskUser(){
+  let u = (document.getElementById('wizStUser')?.value || (typeof wizardState!=='undefined' && wizardState.stUser) || '').trim();
+  if(!u){ u = (prompt('酒馆角色卡里的 {{user}} 就是你扮演的玩家。请输入玩家的名字：','') || '').trim(); }
+  if(u && typeof wizardState!=='undefined') wizardState.stUser = u; return u;
+}
+// 粘贴进文本框的如果是酒馆 JSON，直接转成剧本设定
+function stMaybeConvertText(raw){
+  const t = String(raw||'').trim(); if(!/^[\[{]/.test(t)) return '';
+  let data; try{ data = JSON.parse(t); }catch(e){ return ''; }
+  const n = stNormalize(data); if(n.kind !== 'card' && n.kind !== 'book') return '';
+  const u = stAskUser(); if(!u) return '';
+  return stBuildScriptText([n], u);
+}
+// ---- 向导：导入酒馆角色卡 / 世界书 ----
+async function wizImportSt(ev){
+  const files = [...(ev.target.files || [])]; ev.target.value = ''; if(!files.length) return;
+  try{
+    const items = [];
+    for(const f of files){ const r = await stReadFile(f); const n = stNormalize(r.data); if(n.kind === 'card' || n.kind === 'book') items.push(n); else if(n.kind === 'preset') toast('「' + f.name + '」是酒馆预设，请到「设置 → 世界书」里导入'); else toast('「' + f.name + '」不是酒馆角色卡或世界书'); }
+    if(!items.length) return; const u = stAskUser(); if(!u) { toast('需要先填你的名字（替换酒馆里的 {{user}}）'); return; }
+    const text = stBuildScriptText(items, u); const ta = document.getElementById('wizRawPrompt');
+    const cur = (ta && ta.value.trim()) ? ta.value.trim() + '\n\n' : ''; if(ta) ta.value = cur + text; wizardState.rawPrompt = cur + text;
+    const nc = items.filter(x=>x.kind==='card').length, nb = items.filter(x=>x.kind==='book').length + items.filter(x=>x.kind==='card').reduce((a,x)=>a+(x.card.book.length?1:0),0);
+    toast(`已导入：${nc} 张角色卡${nb ? '，' + nb + ' 份世界书' : ''}。确认后点「AI 一键提取并生成剧本」`);
+  }catch(err){ toast('导入失败：' + (err.message || err)); }
+}
+// ---- NPC：酒馆角色卡 → 本剧本的联系人 ----
+async function stImportNpcFiles(files, mode, ctx){
+  let ok = 0, nm = '';
+  for(const f of files){
+    try{
+      const r = await stReadFile(f); const n = stNormalize(r.data);
+      if(n.kind !== 'card'){ toast('「' + f.name + '」不是酒馆角色卡'); continue; }
+      const user = (typeof getPlayerName==='function' ? getPlayerName() : '') || (wizardState?.draft?.playerProfile?.name) || '玩家';
+      const g = stGuess(n.card, user); const sum = [g.identity || '剧本角色', g.gender, g.age, g.personality.slice(0,80)].filter(Boolean).join('，');
+      const ext = { gender:g.gender, age:g.age, identity:g.identity, personality:g.personality, speechStyle:g.speechStyle, appearance:g.appearance, intro:g.intro };
+      const added = ctx === 'wiz' ? wizAddPerson(n.card.name, sum, mode) : addScriptNpc(n.card.name, sum, mode, { skipEnrich:true });
+      if(!added) continue; ok++; nm = n.card.name; stPatchNpc(n.card.name, ext, r.avatar, ctx);
+    }catch(err){ toast('导入失败：' + (err.message || err)); }
+  }
+  return { ok, name: nm };
+}
+function stPatchNpc(name, ext, avatar, ctx){
+  const clean = {}; Object.entries(ext).forEach(([k,v])=>{ if(v) clean[k] = v; });
+  if(ctx === 'wiz'){
+    const d = wizardState?.draft; if(!d) return;
+    [...(d.relations||[]), ...(d.initialRequests||[]), ...(d.upcomingNpcs||[])].forEach(x=>{ if(x.name === name){ Object.assign(x, clean); if(clean.personality) x.note = clean.personality; } });
+    return;
+  }
+  const sc = activeScript; if(!sc) return; const sid = sc.id;
+  try{ const store = loadExtraNpcs(); const ent = (store[sid]||[]).find(x=>x.name === name); if(ent){ ent.ext = clean; if(clean.identity) ent.label = clean.identity; if(clean.personality) ent.note = clean.personality; saveExtraNpcs(store); } }catch(e){}
+  [...(sc.relations||[]), ...(sc.upcomingNpcs||[])].forEach(x=>{ if(x.name === name){ Object.assign(x, clean); if(clean.personality && x.note!=null) x.note = clean.personality; } });
+  if(avatar){ try{ const store = loadExtraNpcs(); const ent = (store[sid]||[]).find(x=>x.name === name); if(ent && ent.mode === 'later'){ ent.ext = Object.assign(ent.ext||{}, { avatarUrl: avatar }); saveExtraNpcs(store); } }catch(e){} (sc.upcomingNpcs||[]).forEach(x=>{ if(x.name === name) x.avatarUrl = avatar; }); }
+  const card = characterCards.find(c=>c.scriptId===sid && c.name===name);
+  if(card){ Object.assign(card, clean); if(clean.identity) card.relationTag = clean.identity; if(avatar) card.avatarUrl = avatar; card.profileV = 1; saveCharacterCards(); }
+  if(!sc.builtin){ try{ saveCustomScripts(); }catch(e){} }
+}
+async function npcImportStFile(ev, ctx){
+  const files = [...(ev.target.files||[])]; ev.target.value = ''; if(!files.length) return;
+  const mode = document.getElementById('npcAddMode')?.value || 'friend';
+  const r = await stImportNpcFiles(files, mode, ctx);
+  if(r.ok){ toast(`已导入 ${r.ok} 位角色${r.ok===1 ? '「' + r.name + '」' : ''}`); closeModal(); if(ctx==='wiz') renderWizard(); else if(typeof renderContacts==='function') renderContacts(); }
+}
 function triggerImportWorldbook(){ document.getElementById('wbJsonInput').click(); }
 // 把各种格式统一转成本应用的世界书条目：本应用数组 / SillyTavern(Tavo) 预设(prompts) / 世界书(entries、character_book)
 function wbParseImport(data){
@@ -7008,42 +7244,34 @@ function wbParseImport(data){
     });
     return { entries:out, kind };
   }
-  // 2) 世界书（SillyTavern lorebook / 角色卡内置 character_book / {entries:[...]}）
-  let ents = null;
-  if(Array.isArray(data)) ents = data;
-  else if(data && data.entries) ents = Array.isArray(data.entries) ? data.entries : Object.values(data.entries);
-  else if(data && data.character_book && data.character_book.entries) ents = Array.isArray(data.character_book.entries) ? data.character_book.entries : Object.values(data.character_book.entries);
-  else if(data && data.data && data.data.character_book && data.data.character_book.entries) ents = Array.isArray(data.data.character_book.entries) ? data.data.character_book.entries : Object.values(data.data.character_book.entries);
-  if(!ents && Array.isArray(data)) ents = data;
-  if(ents){
-    kind = (data && !Array.isArray(data)) ? '世界书' : '条目';
-    ents.forEach(it=>{
-      if(!it) return; const content = String(it.content||'').trim(); if(!content) return;
-      const keys = Array.isArray(it.keys) ? it.keys : (Array.isArray(it.key) ? it.key : (typeof it.keywords==='string' ? it.keywords.split(/[,，]/) : []));
-      const constant = it.constant===true || it.constant===1;
-      const title = it.title || it.comment || it.name || (keys[0]||'') || '未命名';
-      const dis = it.disable===true || it.enabled===false;
-      out.push(mk({ title, content, scope:it.scope, position:it.position && [POS_END,POS_TAIL,POS_HEAD].includes(it.position) ? it.position : POS_END, keywords: constant ? '' : keys.map(k=>String(k).trim()).filter(Boolean).join(','), enabled: !dis }));
-    });
+  // 2) 世界书（酒馆 lorebook / 角色卡内置 character_book(V1/V2/V3) / 本应用数组）；没有世界书的角色卡，按卡片字段导入成条目
+  const nm = stNormalize(data); let list = null;
+  if(nm.kind === 'card'){
+    const c = nm.card;
+    if(c.book.length){ list = c.book; kind = '角色卡内置世界书'; }
+    else{
+      kind = '角色卡（没有内置世界书，已按角色设定导入）';
+      [['角色描述', c.description], ['性格', c.personality], ['场景', c.scenario], ['系统提示词', c.system_prompt], ['历史后指令', c.post_history]].forEach(([t, v])=>{ if(String(v||'').trim()) out.push(mk({ title: c.name + ' · ' + t, content: stMacro(v, c.name, '{{user}}'), position: t==='历史后指令' ? POS_TAIL : POS_END })); });
+      return { entries:out, kind };
+    }
+  }else if(nm.kind === 'book'){ list = nm.book.entries; kind = Array.isArray(data) ? '条目' : '世界书'; }
+  if(list){
+    list.forEach(e=>{ out.push(mk({ title:e.title, content:e.content, scope:e.scope, position:e.position, keywords: e.constant ? '' : e.keys.join(','), enabled:e.enabled })); });
   }
   return { entries:out, kind };
 }
-function handleImportWorldbook(e){
-  const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onerror = ()=>toast('读取文件失败');
-  r.onload = ()=>{
-    let data; try{ data = JSON.parse(String(r.result).replace(/^\uFEFF/,'')); }catch(err){ toast('JSON 格式无效'); return; }
+async function handleImportWorldbook(e){
+  const files = [...(e.target.files||[])]; e.target.value = ''; if(!files.length) return;
+  let total = 0, on = 0, kinds = [];
+  for(const f of files){
+    let data; try{ data = (await stReadFile(f)).data; }catch(err){ toast((f.name||'文件') + '：' + (err.message || '读取失败')); continue; }
     try{
       const res = wbParseImport(data);
-      if(!res.entries.length){ toast('没有识别到可导入的条目（支持：本应用格式、SillyTavern/Tavo 预设、世界书）'); return; }
-      worldbookEntries = res.entries.concat(worldbookEntries);
-      saveWorldbook(); renderWorldbook();
-      const on = res.entries.filter(x=>x.enabled).length;
-      toast(`导入成功：${res.kind||''}共 ${res.entries.length} 条，其中启用 ${on} 条`);
+      if(!res.entries.length){ toast((f.name||'文件') + '：没有识别到可导入的条目（支持：酒馆世界书 / 角色卡 / 预设，以及本应用格式）'); continue; }
+      worldbookEntries = res.entries.concat(worldbookEntries); total += res.entries.length; on += res.entries.filter(x=>x.enabled).length; if(res.kind) kinds.push(res.kind);
     }catch(err){ toast('导入失败：'+(err&&err.message||err)); }
-  };
-  r.readAsText(f); e.target.value = '';
+  }
+  if(total){ saveWorldbook(); renderWorldbook(); toast(`导入成功：${kinds[0]||''}共 ${total} 条，其中启用 ${on} 条`); }
 }
 
 const TTS_DEFAULTS = {
@@ -7754,12 +7982,19 @@ function renderWizard(){
           ${['全性向','言情向','纯爱/无CP'].map(o=>`<button type="button" class="orient-btn ${wizardState.orientation===o?'active':''}" onclick="wizardState.orientation='${o}';renderWizard()">${o}</button>`).join('')}
         </div>
       </div>
+      <div class="field">
+        <label>从酒馆（SillyTavern）导入</label>
+        <div class="row" style="gap:8px"><input id="wizStUser" type="text" maxlength="20" autocomplete="off" placeholder="你的名字（替换 {{user}}）" value="${esc(wizardState.stUser||'')}" oninput="wizardState.stUser=this.value" style="flex:1;min-width:0"><button type="button" class="secondary" onclick="document.getElementById('wizStFile').click()">导入角色卡 / 世界书</button></div>
+        <input type="file" id="wizStFile" accept=".json,.png,.jsonl,application/json,image/png" multiple style="display:none" onchange="wizImportSt(event)">
+        <div class="small" style="margin-top:4px;line-height:1.6">支持酒馆角色卡（V1/V2/V3 的 .json 和 .png）与世界书 .json，可多选。卡里的开场白会直接作为剧本开场，内置世界书会写进世界观。也可以把酒馆 JSON 直接粘贴到上面的框里。</div>
+      </div>
       <button type="button" class="ai-magic-btn" onclick="runWizardAiExtract()">✨ AI 一键提取并生成剧本</button>
     </div>`;
 }
 
 async function runWizardAiExtract(){
-  const rawTxt = (document.getElementById('wizRawPrompt')?.value || '').trim();
+  let rawTxt = (document.getElementById('wizRawPrompt')?.value || '').trim();
+  { const _cv = stMaybeConvertText(rawTxt); if(_cv){ rawTxt = _cv; const _ta = document.getElementById('wizRawPrompt'); if(_ta) _ta.value = rawTxt; } }
   const requestedScriptName = (document.getElementById('wizScriptName')?.value || wizardState.scriptName || '').trim();
   wizardState.scriptName = requestedScriptName;
   if(!rawTxt){ toast('请先在框内输入或粘贴剧本设定'); return; }
@@ -7864,6 +8099,7 @@ async function runWizardAiExtract(){
     if(apiConfigured){ try{ wizardState.steps[2].label = '提取人物之间的关系'; renderWizard(); draft.npcLinks = await extractNpcLinks(draft, rawTxt, pn); }catch(e){ console.warn('人物关系提取失败', e); } }
     if(apiConfigured){ try{ wizardState.steps[2].label = '审核人物（排除章节/事件）并确认关系'; renderWizard(); await wizardVerifyPeople(draft, rawTxt, pn); }catch(e){ console.warn('人物审核失败', e); } }
     if(requestedScriptName) draft.name = requestedScriptName;
+    { const _op = stExtractOpening(rawTxt); if(_op && _op.length >= 20) draft.opening = _op; }
     draft.id = 'custom_' + Date.now();
     draft.builtin = false;
     draft.configured = true;
@@ -7990,10 +8226,10 @@ function applyExtraNpcs(s){
   list.forEach(x=>{
     if(!x || !x.name) return; s.relations = s.relations || []; s.initialFriends = s.initialFriends || []; s.upcomingNpcs = s.upcomingNpcs || [];
     if(x.mode === 'friend'){
-      if(!s.relations.some(r=>r.name===x.name)) s.relations.push({ name:x.name, label:x.label, affinity:25, letter:getPinyinInitial(x.name), note:x.note, relationToYou:x.relationToYou||'', gender:x.gender||'', age:x.age||'' });
+      if(!s.relations.some(r=>r.name===x.name)) s.relations.push({ name:x.name, label:x.label, affinity:25, letter:getPinyinInitial(x.name), note:x.note, relationToYou:x.relationToYou||'', gender:x.gender||'', age:x.age||'', ...(x.ext||{}) });
       if(!s.initialFriends.includes(x.name)) s.initialFriends.push(x.name);
     } else if(!s.upcomingNpcs.some(r=>r.name===x.name) && !s.initialFriends.includes(x.name)){
-      s.upcomingNpcs.push(normalizeNpcRequests([{ name:x.name, identity:x.label, personality:x.note, relationToYou:x.relationToYou||'', gender:x.gender||'', age:x.age||'' }])[0]);
+      s.upcomingNpcs.push(normalizeNpcRequests([{ name:x.name, identity:x.label, personality:x.note, relationToYou:x.relationToYou||'', gender:x.gender||'', age:x.age||'', ...(x.ext||{}) }])[0]);
     }
   });
 }
@@ -8020,7 +8256,7 @@ function npcNameError(name, exists){
   return '';
 }
 // 游戏中添加：friend=直接成为微信/QQ好友并进联系人；later=出现在微信「可添加的好友」里
-function addScriptNpc(name, summary, mode){
+function addScriptNpc(name, summary, mode, opts){
   const sc = activeScript; if(!sc){ toast('请先进入一个剧本'); return false; }
   name = String(name||'').trim(); mode = mode === 'later' ? 'later' : 'friend';
   { const _d = loadDeletedNpcs(); if(_d[sc.id] && _d[sc.id].includes(name)){ _d[sc.id] = _d[sc.id].filter(n=>n!==name); saveDeletedNpcs(); } }
@@ -8036,7 +8272,7 @@ function addScriptNpc(name, summary, mode){
     if(!qqState.chats[name]) qqState.chats[name] = [{ sender:'npc', text:greet }];
     if(!characterCards.some(c=>c.scriptId===sid && c.name===name)) characterCards.unshift({ id:'card_'+sid+'_'+name, scriptId:sid, name, gender:f.gender, age:f.age, identity:f.label, personality:f.note, relationTag:f.label, affinity:25, relationToYou:f.relationToYou, intro:f.note, avatarUrl:'', extraStats:[], socialAccounts:[{app:'微信',handle:'已添加微信',badge:name[0]},{app:'QQ空间',handle:'已添加QQ',badge:name[0]}] });
     saveCharacterCards(); saveWorldState(); persistScriptSocialStore();
-    if(apiConfigured) enrichNewNpc(name, f.note);
+    if(apiConfigured && !(opts && opts.skipEnrich)) enrichNewNpc(name, f.note);
   }
   if(!sc.builtin){ try{ saveCustomScripts(); }catch(e){} }
   try{ persistScriptSocialStore(); }catch(e){}
@@ -8071,6 +8307,8 @@ function npcAddFormHtml(ctx){
   <div class="field"><label>一句话概括</label><input id="npcAddSum" autocomplete="off" data-lpignore="true" placeholder="例如：我的师傅，50岁，退役刑警，嘴硬心软"></div>
   <div class="field"><label>类型</label><select id="npcAddMode"><option value="friend">已经是我的好友（直接出现在联系人里）</option><option value="later">之后才出现（在微信「可添加的好友」里）</option></select></div>
   <button class="primary" style="width:100%" onclick="${ctx}AddOne()">添加这位 NPC</button>
+  <button class="secondary" style="width:100%;margin-top:8px" onclick="document.getElementById('npcStFile').click()">📥 导入酒馆角色卡（.json / .png，可多选）</button>
+  <input type="file" id="npcStFile" accept=".json,.png,.jsonl,application/json,image/png" multiple style="display:none" onchange="npcImportStFile(event,'${ctx==='wizN'?'wiz':'g'}')">
   <div class="field" style="margin-top:14px"><label>批量添加（每行一个，格式：姓名：一句话）</label><textarea id="npcAddBatch" style="min-height:96px" placeholder="老程：我的师傅，退役刑警&#10;顾远：队友，28岁，话少"></textarea></div>
   <button class="secondary" style="width:100%" onclick="${ctx}AddBatch()">批量添加</button>
   <button class="secondary" style="width:100%;margin-top:8px" id="npcScanBtn" onclick="${ctx}Scan()">🔍 让 AI 扫描设定，找出漏掉的人</button>
@@ -8616,7 +8854,11 @@ function saveCharacterCardForm(id){
   cardViewMode = 'list'; renderCharacterCardsPage(); toast('角色档案已保存');
 }
 function triggerImportCardJson(){ document.getElementById('cardJsonInput').click(); }
-function handleImportCardJson(e){ e.target.value=''; toast('角色卡导入完成'); }
+async function handleImportCardJson(e){
+  const files = [...(e.target.files||[])]; e.target.value = ''; if(!files.length) return;
+  const r = await stImportNpcFiles(files, 'friend', 'g');
+  if(r.ok){ toast(`已导入 ${r.ok} 张酒馆角色卡${r.ok===1 ? '「' + r.name + '」' : ''}，已加入当前剧本联系人`); try{ renderCharacterCardsPage(); }catch(_){} }
+}
 
 function renderPersonaPage(){
   const p = worldState.profile || {}; const av = p.avatarUrl; const sid = getCurrentScriptId();
