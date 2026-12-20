@@ -5217,7 +5217,9 @@ async function commentWbPost(postId){
   }
 }
 
-function xhDmCanReply(peer){ return !!peer && !xhIsAlt(peer) && isCurrentScriptNpc(peer); }
+function xhDmCanReply(peer){ if(!peer) return false; if(xhIsAlt(peer)) return !!xhNpcOfAuthor(peer); return isCurrentScriptNpc(peer); }
+function dmPersonaOwner(peer){ return xhIsAlt(peer) ? (xhNpcOfAuthor(peer)||peer) : peer; }
+function dmAltNote(peer, anon){ if(!xhIsAlt(peer)) return ''; return `\n【你现在是用匿名小号「${peer}」在聊天】保持小号那种不设防的口吻（${xhIsLustName(peer)?'偏暧昧、孤独':'偏碎碎念、生活感'}），不要透露这个小号是你本人；${anon?'':'对方是用本名账号来找这个小号的，你可以装作不知道小号后面是谁在回，也可以按性格含糊带过。'}`; }
 function dmTransferNote(peer, anon, tf){ if(tf && !anon) npcSendTransfer(peer, tf.amt, tf.note, ''); }
 async function sendXhsDm(){
   const replyScriptId = getCurrentScriptId();
@@ -5234,15 +5236,16 @@ async function sendXhsDm(){
   if(!xhDmCanReply(peer)) return;   // 小号 / 路人：不回复
   const _push = (t)=>{ const arr = (replyBucket?.social?.xhsDms) || socialFeedState.xhsDms; let d = arr.find(x=>x.peer===peer); if(!d){ d = {peer, last:'', msgs:[]}; arr.unshift(d); } d.msgs.push({from:'npc', text:t}); d.last = t; };
   const _done = ()=>{ persistScriptSocialStore(); if(activeScript?.id===replyScriptId){ saveSocialFeedState(); if(activeApp==='小红书') renderXiaohongshuApp(); } };
-  if(!apiConfigured){ _push(anon ? '？你是哪位' : `（未配置 API）${getDefaultNpcDistinctPersona(peer, activeScript).wxGreet}`); _done(); return; }
+  if(!apiConfigured){ _push(anon ? '？你是哪位' : `（未配置 API）${getDefaultNpcDistinctPersona(dmPersonaOwner(peer), activeScript).wxGreet}`); _done(); return; }
   try{
-    const sys = anon ? buildNpcPersonaPrompt(peer, '小红书私信', myAlt, true) : buildNpcPersonaPrompt(peer, '小红书私信', getPlayerName()) + `\n【角色记忆参考】\n${buildMemoryDigestForNpc(peer)}` + NPC_XFER_RULE;
+    const owner = dmPersonaOwner(peer);
+    const sys = (anon ? buildNpcPersonaPrompt(owner, '小红书私信', myAlt, true) : buildNpcPersonaPrompt(owner, '小红书私信', getPlayerName()) + `\n【角色记忆参考】\n${buildMemoryDigestForNpc(owner)}` + NPC_XFER_RULE) + dmAltNote(peer, anon);
     const hist = dm.msgs.filter(m=>anon ? m.as==='alt' : m.as!=='alt').slice(-6).map(m=>({role:m.from==='me'?'user':'assistant', content:m.text}));
     const raw = await callLLM(hist, sys, {temperature:0.88, maxTokens:260});
     const xr = extractNpcTransfer(raw);
     const cleanReply = sanitizeNpcOneLineReply(xr.text, anon ? '你是？' : '嗯，看到了。');
     _push(cleanReply);
-    if(activeScript?.id===replyScriptId){ if(!anon) recordSocialToMainStory(`「${peer}」在小红书私信回复了玩家：「${cleanReply.slice(0,45)}」。`); dmTransferNote(peer, anon, xr.tf); }
+    if(activeScript?.id===replyScriptId){ if(!anon) recordSocialToMainStory(`「${peer}」在小红书私信回复了玩家：「${cleanReply.slice(0,45)}」。`); dmTransferNote(dmPersonaOwner(peer), anon || xhIsAlt(peer), xr.tf); }
     _done();
   }catch(e){ _push('刚刚网络有点问题，等会儿再回你。'); _done(); }
 }
@@ -5831,7 +5834,7 @@ function xhDmView(){
   const s = xhInit(); const peer = s.activeDmPeer || getAllContactNpcNames()[0];
   if(!peer) return `<div class="xh-det-top"><button class="xh-ic" onclick="xhDmBack()">‹</button></div><div class="xh-empty">请选择要私信的人。</div>`;
   s.activeDmPeer = peer; let dm = s.xhsDms.find(d=>d.peer===peer);
-  if(!dm && xhDmCanReply(peer)){ const preset = getDefaultNpcDistinctPersona(peer, activeScript); dm = {peer, last:'', msgs:[{from:'npc', text:preset.wxGreet}]}; s.xhsDms.unshift(dm); saveSocialFeedState(); }
+  if(!dm && xhDmCanReply(peer) && !xhIsAlt(peer)){ const preset = getDefaultNpcDistinctPersona(peer, activeScript); dm = {peer, last:'', msgs:[{from:'npc', text:preset.wxGreet}]}; s.xhsDms.unshift(dm); saveSocialFeedState(); }
   const msgs = dm ? dm.msgs : [];
   const body = msgs.length ? msgs.map(m=>`<div class="bubble ${m.from==='me'?'me':''}" style="width:auto;max-width:85%;margin-bottom:0">${esc(m.text)}</div>`).join('') : `<div class="xh-empty">还没有消息，打个招呼吧～</div>`;
   const acting = xhActing()==='alt' ? `<span style="font-size:11px;color:#8f90a0;margin-left:6px">以小号发送</span>` : '';
@@ -6197,15 +6200,16 @@ async function sendWbDm(){
   if(!xhDmCanReply(peer)) return;
   const _push = t=>{ const arr = (replyBucket?.social?.wbDms) || socialFeedState.wbDms; let d = arr.find(x=>x.peer===peer); if(!d){ d = {peer, last:'', msgs:[]}; arr.unshift(d); } d.msgs.push({from:'npc', text:t}); d.last = t; };
   const _done = ()=>{ persistScriptSocialStore(); if(activeScript?.id===replyScriptId){ saveSocialFeedState(); if(activeApp==='微博'){ wbLastView=''; renderWeiboApp(); } } };
-  if(!apiConfigured){ _push(anon ? '？你是哪位' : `（未配置 API）${getDefaultNpcDistinctPersona(peer, activeScript).wxGreet}`); _done(); return; }
+  if(!apiConfigured){ _push(anon ? '？你是哪位' : `（未配置 API）${getDefaultNpcDistinctPersona(dmPersonaOwner(peer), activeScript).wxGreet}`); _done(); return; }
   try{
-    const sys = anon ? buildNpcPersonaPrompt(peer, '微博私信', myAlt, true) : buildNpcPersonaPrompt(peer, '微博私信', getPlayerName()) + `\n【角色记忆参考】\n${buildMemoryDigestForNpc(peer)}` + NPC_XFER_RULE;
+    const owner = dmPersonaOwner(peer);
+    const sys = (anon ? buildNpcPersonaPrompt(owner, '微博私信', myAlt, true) : buildNpcPersonaPrompt(owner, '微博私信', getPlayerName()) + `\n【角色记忆参考】\n${buildMemoryDigestForNpc(owner)}` + NPC_XFER_RULE) + dmAltNote(peer, anon);
     const hist = dm.msgs.filter(m=>anon ? m.as==='alt' : m.as!=='alt').slice(-6).map(m=>({role:m.from==='me'?'user':'assistant', content:m.text}));
     const raw = await callLLM(hist, sys, {temperature:0.88, maxTokens:260});
     const xr = extractNpcTransfer(raw);
     const cleanReply = sanitizeNpcOneLineReply(xr.text, anon ? '你是？' : '嗯，看到了。');
     _push(cleanReply);
-    if(activeScript?.id===replyScriptId){ if(!anon) recordSocialToMainStory(`「${peer}」在微博私信回复了玩家：「${cleanReply.slice(0,45)}」。`); dmTransferNote(peer, anon, xr.tf); }
+    if(activeScript?.id===replyScriptId){ if(!anon) recordSocialToMainStory(`「${peer}」在微博私信回复了玩家：「${cleanReply.slice(0,45)}」。`); dmTransferNote(dmPersonaOwner(peer), anon || xhIsAlt(peer), xr.tf); }
     _done();
   }catch(e){ _push('刚刚网络有点问题，等会儿再回你。'); _done(); }
 }
