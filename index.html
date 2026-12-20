@@ -4243,9 +4243,9 @@ function renderQqApp(){
         </div>
         ${stylePickerHtml}
         <div class="qq-chat-area" id="qqChatBox">
-          ${msgs.map(m=>{
+          ${msgs.map((m,_qi)=>{
             const isMe = m.sender==='me'; const av = isMe ? meAv : peerAv;
-            return `<div class="qq-msg ${isMe?'me':''}"><div class="qq-av" style="width:34px;height:34px;font-size:13px">${av?`<img src="${esc(av)}" alt="">`:esc((isMe?meName:peer)[0])}</div><div class="qq-b">${esc(m.text)}</div></div>`;
+            return `<div class="qq-msg ${isMe?'me':''}"><div class="qq-av" style="width:34px;height:34px;font-size:13px">${av?`<img src="${esc(av)}" alt="">`:esc((isMe?meName:peer)[0])}</div><div class="qq-b">${esc(m.text)}</div><button style="border:0;background:none;color:#9aa;font-size:10px;align-self:center;opacity:.6;padding:0 2px" onclick="deleteQqMessage(${_qi})">删除</button></div>`;
           }).join('')}
         </div>
         <div class="row" style="padding:8px;background:#ffffff;border-top:1px solid #dce9f7">
@@ -4448,6 +4448,16 @@ function sendNewFriendRequest(){
   saveWorldState();
 }
 
+function deleteWxMessage(i){
+  const peer = wxState.activePeer; if(!peer) return; const arr = wxState.chats[peer]; if(!arr || !arr[i]) return;
+  if(!confirm('删除这条消息？（只在你的手机里删除，对方记忆里也不会再有这条记录）')) return;
+  arr.splice(i,1); saveWxState(); persistScriptSocialStore(); renderWeixinApp(); toast('已删除');
+}
+function deleteQqMessage(i){
+  const peer = qqState.activePeer; if(!peer) return; const arr = qqState.chats[peer]; if(!arr || !arr[i]) return;
+  if(!confirm('删除这条消息？')) return;
+  arr.splice(i,1); saveQqState(); persistScriptSocialStore(); renderQqApp(); toast('已删除');
+}
 function recallWxMessage(msgId){
   const peer = wxState.activePeer; if(!peer) return;
   const arr = wxState.chats[peer] || [];
@@ -4455,6 +4465,7 @@ function recallWxMessage(msgId){
   item.recalled = true;
   recordSocialToMainStory(`撤回了一条发给「${peer}」的微信消息。`);
   saveWxState(); renderWeixinApp(); toast('已撤回消息');
+  if(item.sender==='me' && (item.type||'text')==='text' && item.text) triggerWxNpcReply(peer, '撤回了一条消息', {recall:String(item.text).replace(/^🎤\s*/,'').slice(0,80)});
 }
 
 const WX_STICKER_MEANING = {
@@ -4784,7 +4795,7 @@ async function triggerWxNpcReply(peer, userPromptText, opts){
       historySlice.push({role:'user', content:userPromptText});
     }
     const sys = buildNpcPersonaPrompt(peer, '微信私聊', meName) + `\n【角色记忆参考】\n${mem}\n本次最多输出三句角色直接说出的话（一两句也可以，不必凑满）；不要输出表情包指令、动作或旁白。表情符号可以自然地放在话里。${WX_REPLY_RULES}${opts.sticker ? `\n玩家刚给你发了一个表情包：${opts.sticker.art}「${opts.sticker.label}」，意思是：${WX_STICKER_MEANING[opts.sticker.label]||''}。你必须针对这个表情包的情绪和含义，按你的性格做出具体回应（接话、调侃、哄、反问都可以），不要无视它。` : ''}${opts.transferId ? '\n玩家刚向你转账。你必须先决定是否收下，依据你的性格和你们现在的关系：回复最开头必须加标记 [收款] 或 [退还]（二选一），标记之后再说一句符合你决定的话。' : ''}\n只有剧情合理时（比如玩家向你借钱或要钱、你想把钱给对方、还钱、过节表心意），才可以在这句话末尾加 [转账:金额|备注]，金额是符合常识的正整数（一般不超过500）；不合理时不要加。`;
-    let reply = await callLLM(historySlice, sys + (opts.redpacket ? '\n补充：这次是红包而不是转账，你已经领取了，不要输出[收款]/[退还]，直接按性格回应。' : '') + (opts.song ? ncmSongReplyRule(opts.song) : ''), {temperature:0.88, maxTokens:360});
+    let reply = await callLLM(historySlice, sys + (opts.redpacket ? '\n补充：这次是红包而不是转账，你已经领取了，不要输出[收款]/[退还]，直接按性格回应。' : '') + (opts.song ? ncmSongReplyRule(opts.song) : '') + (opts.recall ? `\n【玩家刚刚撤回了一条消息】被撤回的原话是「${opts.recall}」，你只是在撤回前匆匆瞥到。请按你的性格对这次撤回做出回应：可以好奇追问“你撤回了什么”，可以调侃、可以猜测，也可以体贴地假装没看见但点一句；不要直接逐字复述原话，别太长。` : ''), {temperature:0.88, maxTokens:360});
 
     // 先解析标记，再取第一句，避免标记被截掉
     let _decision = null, _tf = null;
@@ -5046,9 +5057,10 @@ function renderWeixinApp(){
     if(!peer){ wxState.tab = 'chats'; renderWeixinApp(); return; }
     const peerAv = getPersonAvatarUrl(peer);
     const msgs = wxState.chats[peer] || [];
-    const renderedMsgs = msgs.map(m=>{
+    const _delBtn = i=>`<button class="mini-btn" style="padding:1px 6px;font-size:10px;align-self:center;opacity:.55;flex-shrink:0" onclick="deleteWxMessage(${i})" title="删除">删除</button>`;
+    const renderedMsgs = msgs.map((m,_mi)=>{
       if(m.type==='sys') return `<div class="wx-msg sys"><div class="wx-recall-tip">${esc(m.text||'')}</div></div>`;
-      if(m.recalled) return `<div class="wx-msg sys"><div class="wx-recall-tip">${m.sender==='me'?'你':esc(peer)}撤回了一条消息</div></div>`;
+      if(m.recalled) return `<div class="wx-msg sys"><div class="wx-recall-tip">${m.sender==='me'?'你':esc(peer)}撤回了一条消息 · <a style="color:#7fb0ff" onclick="deleteWxMessage(${_mi})">删除</a></div></div>`;
       const isMe = m.sender==='me';
       const av = isMe ? meAv : peerAv;
       const label = isMe ? meName[0] : peer[0];
@@ -5070,7 +5082,7 @@ function renderWeixinApp(){
         contentHtml = `<div class="wx-msg-bubble">${esc(m.text)}</div>`;
       }
       const recallBtn = isMe && m.id && m.type!=='transfer' ? `<button class="mini-btn" style="padding:1px 6px;font-size:10px;align-self:center;opacity:.7" onclick="recallWxMessage('${m.id}')" title="撤回">撤回</button>` : '';
-      return `<div class="wx-msg ${isMe?'me':''}"><div class="wx-av" style="width:34px;height:34px;border-radius:8px;font-size:13px">${av?`<img src="${esc(av)}" alt="">`:esc(label)}</div>${contentHtml}${recallBtn}</div>`;
+      return `<div class="wx-msg ${isMe?'me':''}"><div class="wx-av" style="width:34px;height:34px;border-radius:8px;font-size:13px">${av?`<img src="${esc(av)}" alt="">`:esc(label)}</div>${contentHtml}${recallBtn}${m.type==='transfer'?'':_delBtn(_mi)}</div>`;
     }).join('');
 
     const panelHtml = wxState.panelMode==='emoji' ? `
