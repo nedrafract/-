@@ -5472,29 +5472,32 @@ const XH_BIO_POOL = {
 };
 function xhBioTrait(txt){ if(/强势|掌控|霸道|威严|严厉|专断|控制欲|强硬|暴躁|易怒/.test(txt)) return 'strong'; if(/温柔|体贴|细心|耐心|暖|照顾|包容|内向|害羞|腼腆/.test(txt)) return 'soft'; if(/腹黑|心机|城府|算计|狡猾|精明/.test(txt)) return 'sly'; if(/嘴硬|傲娇|别扭|口是心非/.test(txt)) return 'proud'; if(/沉稳|克制|冷静|内敛|寡言|沉默|话少|稳重|孤独|冷淡|疏离/.test(txt)) return 'calm'; return '_'; }
 function xhLocalBio(npc, kind){
+  { const c0 = npcCardOf(npc) || {}; const kk = kind==='lust' ? 'lust' : 'alt'; const idt = [c0.identity, c0.relationTag, c0.personality, c0.intro].join(' ');
+    const hit = XH_ID_BIO.find(x=>x[0].test(idt)); if(hit) return hit[1][kk];
+    const role = (typeof npcSexProfile==='function') ? npcSexProfile(npc).role : ''; if(role && XH_ROLE_BIO[role]){ const a0 = XH_ROLE_BIO[role][kk]; return a0[xhHash('rb'+kk+getCurrentScriptId()+npc) % a0.length]; } }
   const d = npcDemo(npc); const tr = xhBioTrait(d.txt); const pool = XH_BIO_POOL[kind==='lust'?'lust':'alt']; const arr = [...(pool[tr]||[]), ...pool._];
   return arr[xhHash('bio' + kind + getCurrentScriptId() + npc) % arr.length];
 }
 let _xhBioChain = Promise.resolve(); const _xhBioBusy = new Set();
 function xhQueueAltBio(npc){
-  const c = npcCardOf(npc); const _bk = getCurrentScriptId()+'|'+npc; if(!c || c.altBio?.aiDone || _xhBioBusy.has(_bk) || !apiConfigured) return; _xhBioBusy.add(_bk);
+  const c = npcCardOf(npc); const _bk = getCurrentScriptId()+'|'+npc; if(!c || (c.altBio?.aiDone && c.altBio.v >= 2) || _xhBioBusy.has(_bk) || !apiConfigured) return; _xhBioBusy.add(_bk);
   _xhBioChain = _xhBioChain.then(async ()=>{
     try{
       const sc = activeScript; const d = npcDemo(npc);
-      const sys = `你是角色「${npc}」。身份：${c.identity||''}。性格：${c.personality||''}。剧本背景：${String(sc?.world||'').slice(0,500)}\n你有两个不想让熟人认出来的匿名小号，请各写一句个人简介（座右铭或身份标签的感觉）：\n1. xhs：小红书小号，气质暧昧、克制又撩人，像夜里才开口的人，含蓄，不露骨；\n2. wb：微博小号，碎碎念的生活感，平淡随性，像普通人随手写的。\n硬性要求：两句风格明显不同；每句 8~22 个字；必须符合你的性格与人设气质；不能出现年龄、职业、头衔、公司、真名或任何能直接认出你是谁的信息；不要写“小号”二字。只输出 JSON：{"xhs":"...","wb":"..."}`;
+      const sys = `你是角色「${npc}」。身份：${c.identity||''}。性格：${c.personality||''}。${c.speechStyle?`说话方式与口头禅：${String(c.speechStyle).slice(0,120)}。`:''}${c.intro?`人物简介：${String(c.intro).slice(0,240)}。`:''}${npcSexLine(npc)}剧本背景：${String(sc?.world||'').slice(0,400)}\n你有两个匿名小号，请各写一句个人简介（每句不超过 28 字）：\n1. xhs：小红书小号，气质暧昧、撩人，像夜里才开口的人，含蓄，不露骨；\n2. wb：微博小号，碎碎念的生活感，像随手写的签名。\n【关键】简介必须让熟悉你的人一眼认出“这是${npc}”：带上你最招牌的东西——职业或身份的意象/行话、说话腔调或口头禅、最典型的性格特点或生活习惯。检验标准：换成别的角色就不成立。可以带职业或身份词，但不要出现你的真名、具体年龄、数字。两条要不一样。\n只输出JSON：{"xhs":"...","wb":"..."}`;
       const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:.95, maxTokens:160, timeoutMs:30000, logType:'小号简介'});
       const m = String(raw||'').match(/\{[\s\S]*\}/); if(!m) throw new Error('格式不对');
-      const j = JSON.parse(m[0]); const idKey = String(c.identity||'').slice(0,3); const bad = t=>!t || t.length>34 || /岁|\d{2}/.test(t) || t.includes(npc) || (idKey && idKey.length>=2 && t.includes(idKey)) || /小号/.test(t);
+      const j = JSON.parse(m[0]); const idKey = String(c.identity||'').slice(0,3); const bad = t=>!t || t.length>40 || /岁|\d{2}/.test(t) || t.includes(npc) || /小号/.test(t);
       const a = String(j.xhs||'').trim(), b = String(j.wb||'').trim();
-      c.altBio = { lust: bad(a) ? (c.altBio?.lust||'') : a, alt: bad(b) ? (c.altBio?.alt||'') : b, aiDone:true };
+      c.altBio = { lust: bad(a) ? (c.altBio?.lust||'') : a, alt: bad(b) ? (c.altBio?.alt||'') : b, aiDone:true, v:2 };
       saveCharacterCards();
-    }catch(e){ console.warn('小号简介生成失败，使用本地句库', e); c.altBio = Object.assign({aiDone:true}, c.altBio||{}); try{ saveCharacterCards(); }catch(_){} }
+    }catch(e){ console.warn('小号简介生成失败，使用本地句库', e); c.altBio = Object.assign({}, c.altBio||{}, {aiDone:true, v:2}); try{ saveCharacterCards(); }catch(_){} }
     finally{ _xhBioBusy.delete(_bk); }
   });
 }
 function xhAltBio(npc, kind){
   const c = npcCardOf(npc); const k = kind==='lust' ? 'lust' : 'alt';
-  const saved = c && c.altBio && c.altBio[k]; if(saved) return saved;
+  const saved = c && c.altBio && c.altBio[k]; if(saved && (c.altBio.v >= 2 || !apiConfigured)) return saved;
   if(c) xhQueueAltBio(npc);
   return xhLocalBio(npc, k);
 }
@@ -5569,22 +5572,77 @@ function lustPickStyle(npc, turn, isTarget, prev){
   const fresh = pool.filter(x=>!used.has(x.k)); const list = fresh.length ? fresh : pool;
   return list[Math.floor(Math.random()*list.length)];
 }
-function lustBuildPrompt(npc, card, isTarget, style, prev, me){
+function lustBuildPrompt(npc, card, isTarget, style, prev, me, regen){
   const sp = (typeof npcSexProfile==='function') ? npcSexProfile(npc) : {};
   const tl = (typeof shownTimeLoc==='function') ? shownTimeLoc() : '';
   const speech = String(card.speechStyle||'').trim();
   const prevTxt = (prev||[]).map(p=>`《${p.title}》${String(p.body||'').slice(0,40)}…`).join('\n');
   let mem = ''; if(isTarget){ try{ mem = String(buildMemoryDigestForNpc(npc)||'').slice(0,700); }catch(e){} }
-  const base = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。${speech?`说话方式与口头禅：${speech.slice(0,120)}。`:''}${npcSexLine(npc)}剧本背景：${String(activeScript?.world||'').slice(0,600)}\n当前时间地点：${tl||'（未知）'}。`;
+  const base = `你是角色「${npc}」。身份：${card.identity||''}。性格：${card.personality||''}。${speech?`说话方式与口头禅：${speech.slice(0,120)}。`:''}${card.intro?`人物简介：${String(card.intro).slice(0,300)}。`:''}${isTarget&&card.relationToYou?`你和TA的关系：${String(card.relationToYou).slice(0,120)}。`:''}${npcSexLine(npc)}剧本背景：${String(activeScript?.world||'').slice(0,600)}\n当前时间地点：${tl||'（未知）'}。`;
   const who = isTarget
     ? `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。帖子是写给「${me}」的（不要写真名，用称呼、昵称或“你”，可以用你平时对TA的称呼和口头禅）。`
     : `这是你在微博和小红书上的匿名「发情小号」，没人知道是你，是成年人深夜的私人发泄账号。重要：这条帖子的对象【不是玩家】，不要出现玩家的名字，不要对任何具体的人说话，不要写“你”，也不要暗示是写给玩家的。`;
-  const rich = `\n【本条体裁】${style.t}\n【写作要求】\n1. 正文 180~420 字，分 2~4 段（段与段之间空一行），要有具体的日常细节：此刻正在做什么、手边的物件、周围的声音光线气味、一个具体的时间点或一件小事，不要空喊“想要”。\n2. 语气必须是${npc}本人：用你的说话方式、口头禅${isTarget?'、对TA的称呼':''}，符合你的年龄、职业和性格，别写成通用的发骚模板。\n3. 欲望要和你的身份、此刻的处境挂钩（比如开会间隙、饿了、加班、路上、刚洗完澡），让人看得出“这是他/她”的一天。\n4. 句式、开头和结尾都要有变化：不要用“想被/想把你……”开头连发，不要把每段都写成同一种句子；可以夹一句自嘲、吐槽或冷幽默；可以有一两个颜文字/表情，但别堆。\n5. 不要重复你之前发过的内容：\n${prevTxt||'（还没发过）'}\n6. 直白程度由你按人设和体裁决定，不必每条都露骨，克制和露骨穿插更像真人。`
+  const rich = `\n【本条体裁】${style.t}\n【写作要求】\n1. 正文 180~420 字，分 2~4 段（段与段之间空一行），要有具体的日常细节：此刻正在做什么、手边的物件、周围的声音光线气味、一个具体的时间点或一件小事，不要空喊“想要”。\n2. 语气必须是${npc}本人：用你的说话方式、口头禅${isTarget?'、对TA的称呼':''}，符合你的年龄、职业和性格，别写成通用的发骚模板。\n3. 欲望要和你的身份、此刻的处境挂钩（比如开会间隙、饿了、加班、路上、刚洗完澡），让人看得出“这是他/她”的一天。\n4. 句式、开头和结尾都要有变化：不要用“想被/想把你……”开头连发，不要把每段都写成同一种句子；可以夹一句自嘲、吐槽或冷幽默；可以有一两个颜文字/表情，但别堆。\n5. 不要重复你之前发过的内容：\n${prevTxt||'（还没发过）'}\n6. 直白程度由你按人设和体裁决定，不必每条都露骨，克制和露骨穿插更像真人。\n7. 【人设差异】每个人的发情方式都不同：把你独有的身份、职业习惯、性格弱点、口头禅、你和TA的关系带进每一句。检验标准：把名字去掉，熟悉你的人也能认出这是你；换成别的角色就不成立。${regen?'\n8. 【重新生成】这是对旧稿的重写：场景、开头、欲望的表达方式、节奏都要和下面的旧稿明显不同，不要沿用旧稿的句子和意象。':''}`
   + (isTarget && mem ? `\n【和TA最近的互动，可以自然提到其中的细节，但不要照抄】\n${mem}` : '');
   const rules = `\n【禁止】涉及未成年人、强迫或非自愿、真实人物；不要把任何童年或未成年时期的回忆写成性化内容；不要与你的性别、性取向、人设相悖。`;
   const fmt = `\n只输出JSON：{"title":"小红书标题(20字内，像真人起的标题，别千篇一律)","scene":"配图画面描述(40字内，一个具体的、含蓄不露脸的日常画面，和正文场景一致)","body":"小红书正文","weibo":"微博版(120字内，口吻更随手)","tags":["标签1","标签2"]}`;
   return base + who + rich + rules + fmt;
 }
+// 解析发情帖 JSON：先走标准解析，失败再用正则兜底（避免因为模型多写一个换行/截断就退回成模板）
+function lustParse(raw){
+  const o = safeParseJsonFromLLM(raw, null); if(o && o.body && o.title) return o;
+  const t = String(raw||''); const g = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"([\\s\\S]*?)"\\s*(?:,\\s*"|\\s*\\})')); return m ? m[1].replace(/\\n/g,'\n').replace(/\\"/g,'"') : ''; };
+  const title = g('title'), body = g('body'); if(title && body) return { title, body, scene:g('scene'), weibo:g('weibo'), tags:[] };
+  return null;
+}
+// 生成一条发情帖：按小号背后角色的人设写；失败重试一次，仍失败返回 null（不会悄悄换成模板）
+async function lustGenOne(npc, t, prev, regen){
+  const card = npcCardOf(npc) || {}; const isTarget = lustIsTarget(npc); const me = getPlayerName();
+  const style = lustPickStyle(npc, t, isTarget, prev);
+  for(let k = 0; k < 2; k++){
+    try{
+      const sys = lustBuildPrompt(npc, card, isTarget, style, prev, me, regen);
+      const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:1, maxTokens:1400, logType:'发情小号'});
+      const o = lustParse(raw);
+      if(o && o.body && o.title) return { title:String(o.title).slice(0,30), body:String(o.body).slice(0,900), weibo:String(o.weibo||o.title+'。'+String(o.body).slice(0,120)).slice(0,300), tags:(o.tags||[]).slice(0,4), forMe:isTarget, scene:String(o.scene||'').slice(0,80), style:style.k };
+    }catch(e){ console.warn('发情帖生成失败', e); }
+  }
+  return null;
+}
+let _lustRegenBusy = false;
+async function lustRegen(npcEnc, id, noteId){
+  const npc = decAttr(npcEnc); if(_lustRegenBusy) return;
+  if(!apiConfigured){ toast('重新生成需要先接入 AI（设置 → API）'); return; }
+  const st = xhInit(); const list = (st.lustPosts||{})[npc] || []; const p = list.find(x=>x.id===id); if(!p){ toast('没找到这条帖子'); return; }
+  if(!lustAllowed(npc)){ toast('这位角色的小号未开启'); return; }
+  const sid = getCurrentScriptId(); const t = worldState.turn || 1; _lustRegenBusy = true;
+  const btn = document.getElementById('xhRegenBtn'); if(btn){ btn.disabled = true; btn.textContent = '正在按人设重新生成…'; }
+  try{
+    const np = await lustGenOne(npc, t, [p, ...list.filter(x=>x!==p)].slice(0,4), true);
+    if(getCurrentScriptId() !== sid) return;
+    if(!np){ toast('生成失败，请稍后再点一次（原帖没有改动）'); return; }
+    Object.assign(p, { title:np.title, body:np.body, weibo:np.weibo, tags:np.tags, scene:np.scene, style:np.style, regenAt:gameMin() });
+    try{ if(st.xhsCmtGen) delete st.xhsCmtGen[noteId]; if(st.relCmtTried) delete st.relCmtTried['小红书'+noteId]; }catch(e){}
+    try{ const k = postImgKey(noteId); delete _imgMem[k]; if(_imgDbOk) _idbTx('readwrite', s=>s.delete(k)).catch(()=>{}); }catch(e){}
+    saveSocialFeedState(); toast('已重新生成'); renderXiaohongshuApp();
+  }finally{ _lustRegenBusy = false; const b2 = document.getElementById('xhRegenBtn'); if(b2){ b2.disabled = false; b2.textContent = '🔄 重新生成这条'; } }
+}
+// 简介：按人设写，能看出是谁（职业意象 / 口头禅 / 招牌性格），但不写真名和年龄
+const XH_ID_BIO = [
+  [/医生|医师|外科|内科|护士|药剂/, {lust:'白大褂底下，也有睡不着的时候。', alt:'值完班，今天也没吃上热饭。'}],
+  [/律师|法务|法官|检察/, {lust:'白天讲证据，夜里只讲感觉。', alt:'今天的条款还没看完。'}],
+  [/老师|教授|讲师|导师|教练/, {lust:'课上规矩很多，夜里我不讲规矩。', alt:'作业还没批完，先发个呆。'}],
+  [/插画|画师|画家|设计|美术|艺术|策展|画廊/, {lust:'颜料会干，心思不会。', alt:'画到一半，先摸会儿鱼。'}],
+  [/总裁|老板|总监|经理|主管|董事|合伙人/, {lust:'会议室里说一不二，夜里想听你说。', alt:'今天又开了一天的会。'}],
+  [/警察|刑警|军人|队长|消防/, {lust:'制服能脱，规矩不能破。', alt:'值班中，勿扰。'}],
+  [/作家|编辑|记者|写手|编剧/, {lust:'白纸黑字写不出的，夜里再说。', alt:'截稿前的碎碎念。'}],
+  [/厨师|主厨|咖啡|店长|店主|面包/, {lust:'手上有火候，心里也有。', alt:'打烊之后，才算下班。'}],
+  [/学生|研究生|大学|同学|学弟|学妹|学长|学姐|实习/, {lust:'宿舍熄灯以后，才开始想不该想的。', alt:'论文还没动，先发个呆。'}],
+  [/程序|工程师|开发|算法|测试/, {lust:'白天写代码，夜里写不出自己。', alt:'又在改一个改不完的 bug。'}],
+  [/摄影|模特|演员|导演|歌手|主播/, {lust:'镜头前都是演的，夜里才是真的。', alt:'收工了，卸完妆才像自己。'}],
+  [/监护|叔叔|长辈|父亲|爸/, {lust:'规矩是我定的，破例也是。', alt:'家里的灯，我留着。'}]
+];
+const XH_ROLE_BIO = { dom:{ lust:['管得住别人，管不住自己。','乖的人，我多疼一点。'], alt:['规矩立好了，剩下的慢慢来。','照顾人，是我的毛病。'] }, sub:{ lust:['被管着的时候，才觉得安心。','想被夸“乖”的人，在线。'], alt:['有人说话就好，没人也行。','等一个回消息的人。'] } };
 function lustTemplatePost(npc, turn){
   const c = (typeof npcCardOf==='function' ? npcCardOf(npc) : null) || {}; const g = /女/.test(String(c.gender||'')) ? 'f' : (/男/.test(String(c.gender||'')) ? 'm' : 'n');
   const tgt = lustIsTarget(npc); const _sp = npcSexProfile(npc); const _k = (g==='m' && _sp.role==='sub') ? 'ms' : g; const _set = (tgt ? LUST_TPL : LUST_SOLO_TPL); const arr = _set[_k] || _set[g]; const t = arr[(xhHash(npc) + Math.floor(turn/LUST_POST_EVERY)) % arr.length];
@@ -5607,16 +5665,7 @@ async function npcLustPost(force, catchup){
     if(getCurrentScriptId() !== sid) return; if(!lustAllowed(npc)) continue;
     if(only === 'missing' && lustVisiblePosts(npc).length) continue;
     let post = null;
-    if(apiConfigured){
-      try{
-        const card = npcCardOf(npc) || {}; const isTarget = lustIsTarget(npc);
-        const prev = (st.lustPosts[npc]||[]).slice(0,3); const style = lustPickStyle(npc, t, isTarget, prev);
-        const sys = lustBuildPrompt(npc, card, isTarget, style, prev, me);
-        const raw = await callLLM([{role:'user',content:'请生成。'}], sys, {temperature:1, maxTokens:1100, logType:'发情小号'});
-        const o = safeParseJsonFromLLM(raw, null);
-        if(o && o.body && o.title) post = { title:String(o.title).slice(0,30), body:String(o.body).slice(0,900), weibo:String(o.weibo||o.title+'。'+String(o.body).slice(0,120)).slice(0,300), tags:(o.tags||[]).slice(0,4), forMe:isTarget, scene:String(o.scene||'').slice(0,80), style:style.k };
-      }catch(e){}
-    }
+    if(apiConfigured){ post = await lustGenOne(npc, t, (st.lustPosts[npc]||[]).slice(0,3), false); }
     if(!post) post = lustTemplatePost(npc, t);
     if(getCurrentScriptId() !== sid) return;
     (st.lustPosts[npc] = st.lustPosts[npc] || []).unshift({ ...post, id:'lp'+t+'_'+xhHash(npc), turn:t, at:gameMin() });
@@ -5691,7 +5740,7 @@ function xhBuildNotes(){
     ];
     const _alt = xhAltOf(npc);
 
-    lustVisiblePosts(npc).forEach((p,k)=>{ out.push({ id:'xl'+xhHash(npc)+'_'+p.turn, kind:'alt', author:xhLustOf(npc), cat:'日常', title:p.title, scene:(p.scene ? '【画面】'+String(p.scene).replace(/^【画面】/,'') : '【画面】凌晨的卧室，只开着一盏昏暗的床头灯，被子被踢到了床脚。'), body:p.body, tags:p.tags||[], likes:30 + Math.floor(R()*600), off:Math.max(5, gameMin() - (p.at||gameMin())) + 5, video:false, city:place, dist:Math.round((0.5+R()*4)*10)/10 }); });
+    lustVisiblePosts(npc).forEach((p,k)=>{ out.push({ lustId:p.id, lustNpc:npc, id:'xl'+xhHash(npc)+'_'+p.turn, kind:'alt', author:xhLustOf(npc), cat:'日常', title:p.title, scene:(p.scene ? '【画面】'+String(p.scene).replace(/^【画面】/,'') : '【画面】凌晨的卧室，只开着一盏昏暗的床头灯，被子被踢到了床脚。'), body:p.body, tags:p.tags||[], likes:30 + Math.floor(R()*600), off:Math.max(5, gameMin() - (p.at||gameMin())) + 5, video:false, city:place, dist:Math.round((0.5+R()*4)*10)/10 }); });
     T.forEach((t,k)=>{
       out.push({ id:'xn'+xhHash(npc)+'_'+k, kind:'npc', author:npc, cat:'日常', title:t[0], scene:t[1], body:t[2], tags:t[3], likes:60 + Math.floor(R()*900), off:90 + k*380 + Math.floor(R()*100), video:false, city:place, dist:Math.round((0.5+R()*2.5)*10)/10 });
     });
@@ -5852,6 +5901,7 @@ function xhNoteView(){
     <div style="font-size:17px;font-weight:700;line-height:1.5;padding:14px 14px 4px">${esc(n.title)}</div>
     <div class="xh-body">${bodyHtml}</div>
     <div class="xh-meta">${time} ${esc(n.city||'')}</div>
+    ${n.lustId ? `<div style="padding:2px 14px 12px"><button class="xh-fbtn" id="xhRegenBtn" onclick="lustRegen('${encAttr(n.lustNpc)}','${n.lustId}','${n.id}')">🔄 重新生成这条</button><span class="small" style="margin-left:8px;color:#8a8b9b">按小号背后角色的人设重写</span></div>` : ''}
     <div style="height:6px;background:#0f1015"></div>
     <div style="padding:12px 14px 4px;font-size:13px;color:#9a9bab">共 ${allC.length} 条评论</div>
     ${allC.length ? allC.map(cm=>`<div class="xh-cm"><span style="cursor:pointer" onclick="xhOpenProfile(decAttr('${encAttr(cm.from)}'))">${xhAvatar(cm.from)}</span><div class="t"><div class="n" style="cursor:pointer" onclick="xhOpenProfile(decAttr('${encAttr(cm.from)}'))">${esc(xhDisp(cm.from))}${cm.from===me?' <span style="color:#ff2e4d">我</span>':''}${cm.from===n.author?' <span style="color:#ff2e4d;font-size:10px;border:1px solid #ff2e4d;border-radius:4px;padding:0 3px">作者</span>':''}</div>${esc(cm.text)}<div class="n" style="margin-top:3px">${esc(cm.ago||'')}</div></div><div class="lk" style="cursor:pointer" onclick="xhToggleCmLike('${n.id}','${encAttr(xhCmKey(cm))}')">${(ov.cl||{})[xhCmKey(cm)]?'❤️':'🤍'}<br>${((cm.likes||0)+((ov.cl||{})[xhCmKey(cm)]?1:0))?xhNum((cm.likes||0)+((ov.cl||{})[xhCmKey(cm)]?1:0)):'赞'}</div></div>`).join('') : '<div class="xh-empty">还没有评论，来抢沙发吧</div>'}
