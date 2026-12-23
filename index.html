@@ -2533,11 +2533,20 @@ function applyAiProfileToCard(card, p){
   ['gender','age','identity','personality','speechStyle','appearance','relationToYou','intro','relationStatus'].forEach(k=>{ if(p[k]) card[k]=p[k]; });
   card.stats = markFired(p.stats); card.apiGenerated = true; card.profileV = 1; saveCharacterCards();
 }
+const _fillBusy = new Set();
 async function regenNpcProfile(id){
   const c = characterCards.find(x=>x.id===id); if(!c) return;
+  if(c.fillUsed){ toast('「' + c.name + '」的补全机会已经用掉了，可以点「编辑档案」手动修改'); return; }
   if(!apiConfigured){ toast('请先在设置里配置 AI 接口'); return; }
-  toast(`正在为「${c.name}」重新提取档案与数值…`);
-  try{ applyAiProfileToCard(c, await generateNpcProfileViaAI(activeScript, c.name)); renderCharacterCardsPage(); toast('已按剧本原文重新生成'); }catch(e){ toast('生成失败：'+e.message); }
+  if(_fillBusy.has(id)) return;
+  if(!confirm('每位角色只有一次 AI 补全机会，用掉后不能再补。\n\n确定现在补全「' + c.name + '」吗？')) return;
+  _fillBusy.add(id); toast(`正在为「${c.name}」补全档案与数值…`);
+  try{
+    const p = await generateNpcProfileViaAI(activeScript, c.name);
+    applyAiProfileToCard(c, p); c.fillUsed = true; saveCharacterCards();
+    renderCharacterCardsPage(); toast('补全完成（这位角色的补全机会已用完）');
+  }catch(e){ toast('补全失败：' + e.message + '（机会没有扣除，可以再试）'); }
+  finally{ _fillBusy.delete(id); }
 }
 function toggleRomance(id){ const c = characterCards.find(x=>x.id===id); if(!c) return; c.romanceTarget = !c.romanceTarget; saveCharacterCards(); renderCharacterCardsPage(); }
 function pickMomentNpc(names){
@@ -2624,7 +2633,7 @@ function renderNpcProfileHtml(c){
     <div class="pf-stat"><div class="row between"><div><b>攻略对象</b><div class="small">开：更常找你、更常发动态，发情小号的帖子才会写给你；关：只是普通角色，发情帖与你无关</div></div><button class="pf-switch ${c.romanceTarget?'on':''}" onclick="toggleRomance('${c.id}')"></button></div></div>
     <div class="pf-stat"><div class="row between"><b>人物关系</b><span class="small" style="background:rgba(255,255,255,.12);padding:2px 10px;border-radius:99px">${esc(c.relationStatus||c.relationTag||'')}</span></div><div class="pf-bar"><i style="width:${fav?fav.value:30}%"></i></div></div>
     ${log?`<div class="pf-stat"><b>最近数值变化</b><div style="margin-top:4px">${log}</div></div>`:''}
-    <div class="row" style="flex-wrap:wrap;margin:8px 0 14px"><button class="primary" onclick="openCharacterCardEditor('${c.id}')">编辑档案</button></div>
+    <div class="row" style="flex-wrap:wrap;margin:8px 0 14px"><button class="primary" onclick="openCharacterCardEditor('${c.id}')">编辑档案</button>${c.fillUsed ? '<button class="secondary" disabled style="opacity:.55">✨ 补全机会已用完</button>' : `<button class="secondary" onclick="regenNpcProfile('${c.id}')">✨ AI 补全档案（仅一次）</button>`}</div>
     <div class="row" style="margin:0 0 18px"><button class="secondary" style="color:#ff8b97;border-color:rgba(255,92,108,.5)" onclick="deleteScriptNpc('${c.id}')">🗑 删除此 NPC</button></div>`;
 }
 
@@ -8530,6 +8539,9 @@ function storyRichHtml(text, present){
   const osRe = /^[（(]\s*(?:OS|os|内心|心想|心声)\s*[:：]\s*([\s\S]*?)[）)]\s*$/;
   const lines = String(text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
   const out = []; let lastCard = null;
+  // 酒馆写法：*动作*  + 不带符号的台词。整条回复里有 2 行以上用 *…* 包着，就按这种写法解析
+  const starMode = lines.filter(l=>/^\*+[^*][\s\S]*\*+$/.test(l)).length >= 2;
+  const who0 = (Array.isArray(present) && present.length === 1) ? String(present[0]) : '';
   const card = (name, quote)=>{
     let q = quote, os = '';
     const m = q.match(/[（(]\s*(?:OS|os|内心|心想|心声)\s*[:：][\s\S]*?[）)]\s*$/);
@@ -8548,6 +8560,19 @@ function storyRichHtml(text, present){
     if((m = line.match(/^【([^】]{1,12})】\s*([\s\S]+)$/))){ out.push(card(m[1].trim(), m[2].trim())); lastCard = out.length-1; return; }
     if((m = line.match(/^([\u4e00-\u9fa5A-Za-z·]{1,8})[:：]\s*([“「"][\s\S]+[”」"])$/))){ out.push(card(m[1], m[2])); lastCard = out.length-1; return; }
     if(/^[“「"][^”」"“「]*[”」"]$/.test(line)){ out.push(card('', line)); lastCard = out.length-1; return; }
+    if(starMode){
+      const act = t=>{ t = t.replace(/^\*+|\*+$/g,'').trim(); if(!t) return;
+        const qm = t.match(/^[“「"]([^”」"]+)[”」"]\s*([\s\S]*)$/);
+        if(qm){ out.push(card(who0, qm[1].trim())); lastCard = out.length-1; t = qm[2].trim(); if(!t) return; }
+        out.push(`<p class="sr-p sr-act" style="font-style:italic;opacity:.92">${esc(t)}</p>`); lastCard = null; };
+      const toks = line.split(/(\*+[^*]+\*+)/).map(x=>x.trim()).filter(Boolean);
+      toks.forEach(t=>{
+        if(/^\*+[^*]+\*+$/.test(t)) act(t);
+        else if(/^\*+[^*]/.test(t) || /[^*]\*+$/.test(t)) act(t);   // 星号没配对的残缺写法
+        else if(/[\u4e00-\u9fa5A-Za-z0-9]/.test(t)){ const q = t.replace(/^[“「"]|[”」"]$/g,'').trim(); out.push(card(who0, q)); lastCard = out.length-1; }
+      });
+      return;
+    }
     // 模型没按「【角色名】“台词”」写，而是写成「（动作）台词。（动作）」：把括号里的动作当叙述，括号外的话单独拆成台词卡片
     if(/^[（(]/.test(line)){
       const toks = line.split(/([（(][^）)]*[）)])/).map(x=>x.trim()).filter(Boolean);
