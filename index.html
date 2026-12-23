@@ -8539,9 +8539,6 @@ function storyRichHtml(text, present){
   const osRe = /^[（(]\s*(?:OS|os|内心|心想|心声)\s*[:：]\s*([\s\S]*?)[）)]\s*$/;
   const lines = String(text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
   const out = []; let lastCard = null;
-  // 酒馆写法：*动作*  + 不带符号的台词。整条回复里有 2 行以上用 *…* 包着，就按这种写法解析
-  const starMode = lines.filter(l=>/^\*+[^*][\s\S]*\*+$/.test(l)).length >= 2;
-  const who0 = (Array.isArray(present) && present.length === 1) ? String(present[0]) : '';
   const card = (name, quote)=>{
     let q = quote, os = '';
     const m = q.match(/[（(]\s*(?:OS|os|内心|心想|心声)\s*[:：][\s\S]*?[）)]\s*$/);
@@ -8550,44 +8547,55 @@ function storyRichHtml(text, present){
     const html = `<div class="sr-say" style="border-left-color:${col}">${name?`<div class="sr-name" style="color:color-mix(in srgb,${col} 55%,#fff)">${esc(name)}<button type="button" class="sr-spk" onclick="speakText(decAttr('${encAttr(q)}'))">🔊</button></div>`:''}<div class="sr-q">${esc(q)}</div>${name?'':`<div style="text-align:right;margin-top:2px"><button type="button" class="sr-spk" onclick="speakText(decAttr('${encAttr(q)}'))">🔊</button></div>`}${os?`<div class="sr-os">${esc(os)}</div>`:''}</div>`;
     return html;
   };
+  // 统一识别：“…”「…」"…" = 台词；（…）(…) 和 *…* = 动作；（OS：…）= 内心；剩下的文字按整条回复的写法判断是叙述还是台词
+  const me = (typeof getPlayerName==='function') ? getPlayerName() : '';
+  const roster = [...new Set((typeof characterCards!=='undefined' ? characterCards.filter(c=>c.scriptId===getCurrentScriptId()).map(c=>c.name) : []).concat(Array.isArray(present)?present:[]))].filter(Boolean).sort((a,b)=>b.length-a.length);
+  const present1 = (Array.isArray(present) && present.length === 1) ? String(present[0]) : '';
+  const QRE = /^[“「][^”」]*[”」]$|^"[^"\n]+"$/;
+  const stripMarks = l=>l.replace(/\*+[^*\n]+\*+/g,'').replace(/[（(][^）)]*[）)]/g,'');
+  const hasQuote = lines.some(l=>/[“「][^”」]{1,}[”」]|"[^"\n]{1,}"/.test(stripMarks(l)));
+  const markLines = lines.filter(l=>/^(\*|[（(])/.test(l) && !osRe.test(l)).length;
+  const plainIsSpeech = !hasQuote && markLines >= 2;           // 没有引号、但动作都被标出来 → 没标记的就是台词
+  const TOK = /(\*+[^*\n]+\*+|[（(][^）)]*[）)]|[“「][^”」]*[”」]|"[^"\n]+")/;
+  const SPEAKV = '说|道|问|答|喊|叫|骂|笑|哼|嗤|叹|应|开口|低声|轻声|冷笑|低笑|回|吼|嘀咕|呢喃|低语|反问|追问|补充|接着';
+  const plainText = t => t.replace(/\*+/g,'').trim();
+  const attribute = (before, after)=>{
+    // 说话人：名字+说话动词 → 玩家自己（“你……说”）→ 本回合唯一在场的角色
+    const hit = (txt)=>{ for(const n of roster){ if(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '[^，。！？“”「」]{0,6}?(?:' + SPEAKV + ')').test(txt)) return n; } return ''; };
+    let n = hit(after) || hit(before); if(n) return n;
+    const lab = before.match(/([\u4e00-\u9fa5A-Za-z·]{1,8})[:：]\s*$/); if(lab && (roster.includes(lab[1]) || lab[1]===me)) return lab[1];
+    if(me && (/(?:^|[，。；！？\s])你[^，。“”「」对向给]{0,8}?(?:说|问|道|答|喊|开口|低声|轻声|回)/.test(after) || /(?:^|[，。；！？\s])你[^，。“”「」对向给]{0,8}?(?:说|问|道|答|喊|开口|低声|轻声|回)[:：]?\s*$/.test(before))) return me;
+    if(me && /^你[^，。；！？“”「」]*[:：]\s*$/.test((before.split(/[，。；！？]/).pop()||'').trim())) return me;
+    return present1;
+  };
+  const pushOS = t=>{ if(lastCard !== null) out[lastCard] = out[lastCard].replace(/<\/div>$/, `<div class="sr-os">${esc(t)}</div></div>`); else out.push(`<div class="sr-os sr-os-solo">${esc(t)}</div>`); };
+  const pushNarr = (t, act)=>{ t = plainText(t); if(!t) return; out.push(`<p class="sr-p${act?' sr-act':''}"${act?' style="font-style:italic;opacity:.92"':''}>${esc(t)}</p>`); lastCard = null; };
+  const pushSay = (name, q)=>{ q = q.replace(/^[“「"]|[”」"]$/g,'').trim(); if(!q) return; out.push(card(name, '“' + q + '”')); lastCard = out.length-1; };
+  // 处理一段文字：forced = 强制说话人（【名字】写法）；act = 这段本身是动作描写
+  const run = (str, forced, act, plainSpeech)=>{
+    const segs = str.split(TOK).filter(x=>x!=null && String(x).trim()!=='');
+    segs.forEach((seg, i)=>{
+      seg = seg.trim();
+      if(osRe.test(seg)){ pushOS(seg); return; }
+      if(/^\*+[^*]+\*+$/.test(seg)){ run(seg.replace(/^\*+|\*+$/g,''), forced, true, false); return; }
+      if(/^[（(]/.test(seg) && /[）)]$/.test(seg)){ pushNarr(seg, true); return; }
+      if(QRE.test(seg)){ const before = segs.slice(0,i).join(''), after = segs.slice(i+1).join(''); pushSay(forced || attribute(plainText(before.split(TOK).pop()||''), plainText((after.split(TOK)[0])||'')), seg); return; }
+      const t = plainText(seg); if(!t) return;
+      if(/^[（(]OS/.test(t)) { pushOS(t); return; }
+      const isLabel = /^[\u4e00-\u9fa5A-Za-z·]{1,8}[:：]$/.test(t) && (roster.includes(t.slice(0,-1)) || t.slice(0,-1)===me);   // “名字：”后面紧跟台词，这个标签不单独显示
+      if(isLabel && i+1 < segs.length && QRE.test(segs[i+1].trim())) return;
+      if(!act && (forced || plainSpeech) && /[\u4e00-\u9fa5A-Za-z0-9]/.test(t)){ pushSay(forced || present1, t); return; }
+      pushNarr(t, act);
+    });
+  };
   lines.forEach(line=>{
     let m;
-    if((m = line.match(osRe))){
-      if(lastCard !== null){ out[lastCard] = out[lastCard].replace(/<\/div>$/, `<div class="sr-os">${esc(line)}</div></div>`); }
-      else out.push(`<div class="sr-os sr-os-solo">${esc(line)}</div>`);
-      return;
-    }
-    if((m = line.match(/^【([^】]{1,12})】\s*([\s\S]+)$/))){ out.push(card(m[1].trim(), m[2].trim())); lastCard = out.length-1; return; }
-    if((m = line.match(/^([\u4e00-\u9fa5A-Za-z·]{1,8})[:：]\s*([“「"][\s\S]+[”」"])$/))){ out.push(card(m[1], m[2])); lastCard = out.length-1; return; }
-    if(/^[“「"][^”」"“「]*[”」"]$/.test(line)){ out.push(card('', line)); lastCard = out.length-1; return; }
-    if(starMode){
-      const act = t=>{ t = t.replace(/^\*+|\*+$/g,'').trim(); if(!t) return;
-        const qm = t.match(/^[“「"]([^”」"]+)[”」"]\s*([\s\S]*)$/);
-        if(qm){ out.push(card(who0, qm[1].trim())); lastCard = out.length-1; t = qm[2].trim(); if(!t) return; }
-        out.push(`<p class="sr-p sr-act" style="font-style:italic;opacity:.92">${esc(t)}</p>`); lastCard = null; };
-      const toks = line.split(/(\*+[^*]+\*+)/).map(x=>x.trim()).filter(Boolean);
-      toks.forEach(t=>{
-        if(/^\*+[^*]+\*+$/.test(t)) act(t);
-        else if(/^\*+[^*]/.test(t) || /[^*]\*+$/.test(t)) act(t);   // 星号没配对的残缺写法
-        else if(/[\u4e00-\u9fa5A-Za-z0-9]/.test(t)){ const q = t.replace(/^[“「"]|[”」"]$/g,'').trim(); out.push(card(who0, q)); lastCard = out.length-1; }
-      });
-      return;
-    }
-    // 模型没按「【角色名】“台词”」写，而是写成「（动作）台词。（动作）」：把括号里的动作当叙述，括号外的话单独拆成台词卡片
-    if(/^[（(]/.test(line)){
-      const toks = line.split(/([（(][^）)]*[）)])/).map(x=>x.trim()).filter(Boolean);
-      const isP = t=>/^[（(]/.test(t); const spk = t=>!isP(t) && /[\u4e00-\u9fa5A-Za-z0-9]/.test(t);
-      if(toks.some(isP) && toks.some(spk)){
-        const who = (Array.isArray(present) && present.length === 1) ? String(present[0]) : '';
-        toks.forEach(t=>{
-          if(osRe.test(t)){ if(lastCard !== null) out[lastCard] = out[lastCard].replace(/<\/div>$/, `<div class="sr-os">${esc(t)}</div></div>`); else out.push(`<div class="sr-os sr-os-solo">${esc(t)}</div>`); }
-          else if(isP(t)){ out.push(`<p class="sr-p">${esc(t)}</p>`); lastCard = null; }
-          else { out.push(card(who, t)); lastCard = out.length-1; }
-        });
-        return;
-      }
-    }
-    out.push(`<p class="sr-p">${esc(line)}</p>`); lastCard = null;
+    if(osRe.test(line)){ pushOS(line); return; }
+    if((m = line.match(/^【([^】]{1,12})】\s*([\s\S]+)$/))){ run(m[2].trim(), m[1].trim(), false, false); return; }
+    if((m = line.match(/^([\u4e00-\u9fa5A-Za-z·]{1,8})[:：]\s*([\s\S]+)$/)) && (roster.includes(m[1]) || m[1]===me) && /[“「"]/.test(m[2])){ run(m[2].trim(), m[1], false, false); return; }
+    // 同一段里「动作标记 + 没引号的话」（如“（他笑了笑。）好，听你的。”）：没标记的部分就是台词
+    const lineQ = /[“「][^”」]{1,}[”」]|"[^"\n]{1,}"/.test(stripMarks(line));
+    run(line, '', false, plainIsSpeech || (!lineQ && (/^[（(]/.test(line) || (/^\*+[^*]{4,}\*+/.test(line))) && stripMarks(line).trim() !== ''));
   });
   return `<div class="story-rich">${out.join('')}</div>`;
 }
